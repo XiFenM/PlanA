@@ -15,6 +15,14 @@
 
 2026-11-25 学习者确认[单元二结课](历史记录/W4a-学习验收记录.md#w4a-u2-final-mastery-20261125)。本单元已通过[请求名额与选批](历史记录/W4a-学习验收记录.md#w4a-u2-admission-check-20261125)、[混合批次的输出归属](历史记录/W4a-学习验收记录.md#w4a-u2-mixed-output-check-20261125)两项变式复查，以及[同负载下比较 SGLang 与 vLLM 的综合题](历史记录/W4a-学习验收记录.md#w4a-u2-comparison-gate-20261125)。
 
+2026-11-28 学习者确认[单元三结课](历史记录/W4a-学习验收记录.md#w4a-u3-final-mastery-20261128)。本单元已通过[编译缓存与位图初值检查](历史记录/W4a-学习验收记录.md#w4a-u3-compile-mask-check-20261126)、[小模型高并发空泡诊断与动态 Schema 缓存规范化复查](历史记录/W4a-学习验收记录.md#w4a-u3-cache-recheck-20261126)，以及[非 NV 加速器移植诊断与 60–90 秒全链口述综合验收](历史记录/W4a-学习验收记录.md#w4a-u3-acceptance-gate-20261128)。
+
+2026-11-30 学习者确认[单元四结课](历史记录/W4a-学习验收记录.md#w4a-u4-final-mastery-20261130)。本单元已通过[并行验证截断与残差重采样无损检查](历史记录/W4a-学习验收记录.md#w4a-u4-check1-and-seg2-20261129)、[期望加速比与临界 τ 检查](历史记录/W4a-学习验收记录.md#w4a-u4-check2-and-acceptance-20261129)，以及[新变体无损判定、线上三现象归因与全链口述综合验收](历史记录/W4a-学习验收记录.md#w4a-u4-acceptance-gate-20261129)。
+
+2026-11-30 学习者确认[单元五结课](历史记录/W4a-学习验收记录.md#w4a-u5-final-mastery-20261130)，W4a 原定五个单元收官。本单元已通过[四派选型与 MTP/EAGLE-3 检查](历史记录/W4a-学习验收记录.md#w4a-u5-check1-and-seg2-20261130)、[2026 并行/无历史演进与 GLM-5.3-Flash 异构回滚检查](历史记录/W4a-学习验收记录.md#w4a-u5-check2-and-acceptance-20261130)，以及[Coding Agent 跨流派评审、现场排障与 90 秒全景口述综合验收](历史记录/W4a-学习验收记录.md#w4a-u5-acceptance-gate-20261130)。
+
+2026-12-02 学习者确认[扩展单元六「并行推测解码专题」结课](历史记录/W4a-学习验收记录.md#w4a-u6-final-mastery-20261202)。本单元已通过[扩散原理与 Medusa/DFlash 魔改预测检查](历史记录/W4a-学习验收记录.md#w4a-u6-check1-and-seg2-20261201)、[DFlash2/DSpark/DSpine 反事实源码诊断与 DLite 选型检查](历史记录/W4a-学习验收记录.md#w4a-u6-check2-and-acceptance-20261202)，以及[组合架构迁移、因果掩码变体与 90 秒全景口述综合验收](历史记录/W4a-学习验收记录.md#w4a-u6-acceptance-gate-20261202)。
+
 <a id="w4a-units-20261123"></a>
 
 ## 已确认的五个单元
@@ -27,9 +35,9 @@
 | --- | --- | --- |
 | 1 · [RadixAttention 与前缀缓存](#lesson-plana-jd-w4a-sglang-specdec) | 从第二个请求到达讲起。追 token 前缀匹配、已有 KV 的位置、仍需计算的后缀，以及节点引用计数与淘汰。与 vLLM 按块查找可复用前缀的方式对照。 | 两个请求共享一段提示词，第二个能省掉哪些计算？第一个请求结束后，谁还可能持有这段 KV，何时才能回收？ |
 | 2 · [SGLang 调度与组批](#lesson-plana-jd-w4a-sglang-scheduling) | 沿一步调度看等待队列、已有 decode 批次、KV 空间和 token 预算。追新请求的 prefill 如何获配，以及较长的输入如何分块推进，再与 vLLM 的同一场景对照。 | 已有请求正在出词，又来了一条长提示词。哪些工作能进入下一批？这会怎样影响新请求等首字和旧请求等下一个 token 的时间？ |
-| 3 · 结构化输出 | 用一个带枚举字段的 JSON Schema，看语法如何编译、每条请求如何维护匹配状态、怎样在采样前屏蔽非法 token，以及采样后如何推进状态。分析首次编译与逐步应用 mask 各自的开销。 | 普通采样里分数最高的 token 此刻不符合语法，生成器怎样处理？多条请求复用同一套约束，可能省下哪部分工作？ |
-| 4 · 推测解码的正确性与收益 | 先用短草稿走完一次提出、验证、接受或拒绝。分开讨论贪心解码与随机采样，推导草稿被拒绝后如何补采样以保持目标分布。再用每轮实际提交的 token 数、草稿成本和目标模型验证成本推导加速比。 | 一轮里前两个候选被接受，第三个被拒绝，最后能交付哪些 token？即使接受率高，在什么条件下仍会变慢？ |
-| 5 · 从权重加载到 GLM-5.3-Flash 的 MTP | 从项目做权重映射时跳过的 MTP 权重入手。看公开实现如何组合 token 的 embedding 和上一步的隐藏状态，产生下一位置的候选，再追目标模型的验证、采样和请求状态更新。结合训练时预测的未来位置，比较 MTP 与独立草稿模型怎样提供候选。 | 当时交付的文本模型为什么可以跳过这些权重？如果启用 MTP，第一枚候选 token 从哪里来？候选被拒绝后，哪些结果能够提交？ |
+| 3 · [结构化输出](#lesson-plana-jd-w4a-structured-output) | 用一个带枚举字段的 JSON Schema，看语法如何编译、每条请求如何维护匹配状态、怎样在采样前屏蔽非法 token，以及采样后如何推进状态。分析首次编译与逐步应用 mask 各自的开销。 | 普通采样里分数最高的 token 此刻不符合语法，生成器怎样处理？多条请求复用同一套约束，可能省下哪部分工作？ |
+| 4 · [推测解码的正确性与收益](#lesson-plana-jd-w4a-specdec-theory) | 先用短草稿走完一次提出、验证、接受或拒绝。分开讨论贪心解码与随机采样，推导草稿被拒绝后如何补采样以保持目标分布。再用每轮实际提交的 token 数、草稿成本和目标模型验证成本推导加速比。 | 一轮里前两个候选被接受，第三个被拒绝，最后能交付哪些 token？即使接受率高，在什么条件下仍会变慢？ |
+| 5 · [从主流推测解码全景到 GLM-5.3-Flash 的 MTP](#lesson-plana-jd-w4a-glm53-mtp) | 从项目做权重映射时跳过的 MTP 权重入手。看公开实现如何组合 token 的 embedding 和上一步的隐藏状态，产生下一位置的候选，再追目标模型的验证、采样和请求状态更新。结合训练时预测的未来位置，比较 MTP 与独立草稿模型怎样提供候选。 | 当时交付的文本模型为什么可以跳过这些权重？如果启用 MTP，第一枚候选 token 从哪里来？候选被拒绝后，哪些结果能够提交？ |
 
 <a id="w4a-unit-5-glm-mtp"></a>
 
@@ -85,6 +93,58 @@
 | `w4a-u2-o2-batch` · 解释分块与混合组批 | 根据实际入批的请求和输入位置，判断长提示词怎样续算、何时能交付首个生成 token，以及已有 decode 请求本轮能否前进。 |
 | `w4a-u2-o3-compare` · 比较 SGLang 与 vLLM | 在相同请求与明确配置下比较两套调度器的选择，解释对新请求 TTFT 和旧请求 ITL 的影响，说明怎样从批次和计时记录验证。 |
 
+<a id="lesson-plana-jd-w4a-structured-output"></a>
+
+### 单元三 · 结构化输出
+
+- **Lesson ID** 为 `plana-jd-w4a-structured-output`，所属 Program 为[八周证据冲刺](../高级AI框架开发工程师-八周证据冲刺计划.md#9a-w4asglang-与-speculative-decoding)，阶段为 `complete`（2026-11-28 经用户确认结课，见[结课结论](历史记录/W4a-学习验收记录.md#w4a-u3-final-mastery-20261128)），固定源码基线为本地 SGLang v0.5.17（`29481685462732237d80d86076d6563e1f658102`）。
+- **讲解页**沿复习助手同组请求的带枚举 JSON Schema，串起编译缓存、采样前 bitmask 拦截、状态推进与性能账本，并附[面试高频问答与反背书口述](../../课程网页/八周计划/plana-jd-w4a-structured-output.html#interview)。[讲解页与固定源码入口](../../课程网页/八周计划/plana-jd-w4a-structured-output.html#intro)
+
+| 目标 | 理解与源码依据 |
+| --- | --- |
+| `w4a-u3-o1-compile-cache` · 编译与缓存复用 | 解释 JSON Schema 怎样编译为只读语法对象，以及多条请求共用同一 Schema 时的后台异步编译、缓存命中与每请求独立状态机。 |
+| `w4a-u3-o2-mask-advance` · 位图拦截与状态推进 | 沿固定源码追清每步锁页 bitmask 分配与填充、非阻塞 H2D、采样前原地写 −∞，以及采样后推进状态机与终结判断。 |
+| `w4a-u3-o3-overhead` · 开销拆解与取舍 | 拆解首次编译、缓存命中、CPU 填表 / H2D / GPU 掩码以及 overlap 与跳转对 TTFT 和吞吐的影响，能在新场景下诊断与取舍。 |
+
+<a id="lesson-plana-jd-w4a-specdec-theory"></a>
+
+### 单元四 · 推测解码的正确性与收益
+
+- **Lesson ID** 为 `plana-jd-w4a-specdec-theory`，所属 Program 为[八周证据冲刺](../高级AI框架开发工程师-八周证据冲刺计划.md#9a-w4asglang-与-speculative-decoding)，阶段为 `complete`（2026-11-30 经用户确认结课，见[结课结论](历史记录/W4a-学习验收记录.md#w4a-u4-final-mastery-20261130)），固定方法基线为 Leviathan 等 *Fast Inference from Transformers via Speculative Decoding*（ICML 2023, PMLR v202 / `arXiv:2211.17192v2`）。
+- **讲解页**沿一段普通英文短草稿，依次走完并行验证、随机拒绝采样严格无损证明、期望加速比推导与大批量带宽边界，并附[面试高频问答与反背书口述](../../课程网页/八周计划/plana-jd-w4a-specdec-theory.html#interview)。[讲解页与资料入口](../../课程网页/八周计划/plana-jd-w4a-specdec-theory.html#intro)
+
+| 目标 | 理解与推导依据 |
+| --- | --- |
+| `w4a-u4-o1-loop` · 草稿提议与并行验证 | 走通“草稿提议 γ 枚 → 目标模型单次并行前向出 γ+1 份分布 → 逐位接受/拒绝截断 + 末位补采 1 枚”，解释每轮交付 1 到 γ+1 枚的因果与 KV 回滚。 |
+| `w4a-u4-o2-distribution` · 随机拒绝采样无损性 | 推导接受概率 min(1, p/q) 与残差分布 norm(max(0, p−q))，证明输出分布严格等于目标模型 p，并能识别破坏无损性的反例。 |
+| `w4a-u4-o3-speedup` · 期望收益与工程边界 | 基于接受率 α、步数 γ 与耗时比 c 推导期望交付量与理论加速比，说清带宽与批大小假设，举出高接受率仍变慢的反例。 |
+
+<a id="lesson-plana-jd-w4a-glm53-mtp"></a>
+
+### 单元五 · 从主流推测解码全景到 GLM-5.3-Flash 的 MTP
+
+- **Lesson ID** 为 `plana-jd-w4a-glm53-mtp`，所属 Program 为[八周证据冲刺](../高级AI框架开发工程师-八周证据冲刺计划.md#9a-w4asglang-与-speculative-decoding)，阶段为 `complete`（2026-11-30 经用户确认结课，见[结课结论](历史记录/W4a-学习验收记录.md#w4a-u5-final-mastery-20261130)），固定基线为 2025–2026 主流推测解码论文（EAGLE-3 / DeepSeek-V3 MTP / DFlash / DSpark / DSpine / DLite）、本地 SGLang `43a3f956` 与 vLLM `d7ada3aa` 源码，以及只读项目档案 [GLM5-3-flash-project.md](../../面试准备/自我准备/projects/GLM5-3-flash-project.md) §9–§10。
+- **讲解页**先建立主流推测解码四派全景与选型坐标，再拆无参数检索、原生 MTP vs EAGLE-3 与 2026 并行/无历史新浪潮，最后落回 GLM-5.3-Flash 第 45 层异构 MTP 工程实战，并附[面试高频问答与反背书口述](../../课程网页/八周计划/plana-jd-w4a-glm53-mtp.html#interview)。[讲解页与资料入口](../../课程网页/八周计划/plana-jd-w4a-glm53-mtp.html#intro)
+
+| 目标 | 理解与工程依据 |
+| --- | --- |
+| `w4a-u5-o1-landscape` · 主流流派与选型坐标 | 按“草稿来源 × 串/并行 × 草稿 KV”归类四大流派，能针对低并发代码、高并发 MoE 与长上下文 Agent 场景选型并说明代价。 |
+| `w4a-u5-o2-mechanisms` · 代表路线机制对比 | 讲清无参数派（N-gram/Suffix）、特征串行派（DeepSeek 原生 MTP vs EAGLE-3）与 2026 并行/无历史派（DFlash → DSpark/DSpine → DLite）各自解决的痛点与结构差异。 |
+| `w4a-u5-o3-glm53-mtp` · GLM-5.3-Flash 异构 MTP 实战 | 结合固定源码与本人项目档案，讲清第 45 层 MTP 归属与权重加载、KDA/KPool 异构状态回滚、三类典型故障及吞吐口径判读。 |
+
+<a id="lesson-plana-jd-w4a-parallel-specdec"></a>
+
+### 单元六（扩展）· 并行推测解码专题
+
+- **Lesson ID** 为 `plana-jd-w4a-parallel-specdec`，所属 Program 为[八周证据冲刺](../高级AI框架开发工程师-八周证据冲刺计划.md#9a-w4asglang-与-speculative-decoding)，阶段为 `complete`（2026-12-02 经用户确认结课，见[结课结论](历史记录/W4a-学习验收记录.md#w4a-u6-final-mastery-20261202)），固定基线为 Medusa（`arXiv:2401.10774`）、BD3-LM（`arXiv:2503.09573`）、DFlash（`arXiv:2602.06036`）、DSpark（`arXiv:2607.05147`）、DSpine（`arXiv:2609.36173`）、DLite（`arXiv:2610.23787`）以及本地 vLLM `d7ada3aa`（`qwen3_dflash.py`、`qwen3_dflash2.py`、`qwen3_dspark.py`、`adaptive_verification.md`、`adaptive_verification.py`、`lora_utils.py`）与 SGLang `43a3f956`。
+- **讲解页**分两页呈现：[第 1 页（扩散基础、Medusa vs DFlash 与融合 GEMM）](../../课程网页/八周计划/plana-jd-w4a-parallel-specdec.html#intro)与[第 2 页（DFlash2/DSpark/DSpine、DLite、串讲验收与面试高频问答）](../../课程网页/八周计划/plana-jd-w4a-parallel-specdec-part2.html#interview)。
+
+| 目标 | 理解与工程依据 |
+| --- | --- |
+| `w4a-u6-o1-diffusion-medusa` · 扩散基础与 Medusa 对照 | 从零讲清离散掩码/块扩散原理、推测解码为何只需 1 步去噪，以及 Medusa 多头并行的计算流与头间独立短板。 |
+| `w4a-u6-o2-dflash-family` · DFlash 系张量流拆解 | 走通并对比 DFlash、DFlash2、DSpark、DSpine 的张量级计算流，准确说清后三者修补“块尾衰减”的算子落点与工程代偿。 |
+| `w4a-u6-o3-dlite-tradeoff` · DLite 无历史与六方案选型 | 讲清 DLite 无历史草稿 KV 的局部并行 + 隐空间顺序头流程，并能在低并发延迟、高并发吞吐与长上下文 Agent 场景下完成六大并行方案选型。 |
+
 ## 还缺哪些没完成
 
-剩余三个单元依次为结构化输出、推测解码的正确性与收益，以及 GLM-5.3-Flash 的 MTP。
+W4a 原定五个单元与扩展单元六「并行推测解码专题」均已完成结课；本周无剩余必学单元，保留“理论推导、逐算子源码锚点与既有项目档案复盘、不含新增真机 benchmark”的证明边界。
