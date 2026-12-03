@@ -1,0 +1,1322 @@
+{
+  "schema": "memo-cards.request/v1",
+  "output_collection": "inference-cards",
+  "target": "推理框架/cards/2026-12-02-W4a-U6-并行推测解码专题.md",
+  "selection": "complete",
+  "sources": [
+    {
+      "id": "w4a-u6-log",
+      "collection": "inference-study-logs",
+      "path": "推理框架/log/2026-12-02-W4a-U6-并行推测解码专题.md",
+      "sha256": "e3848aec4ab92fcbc102f7bfbcb53e8dac63f2ba066456121329228769f5ce8d",
+      "summary": "W4a 扩展单元六结构化学习记录：离散/块扩散原理、Medusa vs DFlash 融合 GEMM、DFlash2/DSpark/DSpine 张量流、DLite 与 PP/LoRA 硬墙。"
+    },
+    {
+      "id": "w4a-map",
+      "collection": "review-maps",
+      "path": "计划/复习地图/W4a-SGLang与推测解码.md",
+      "sha256": "7bee61fa421a070560eb9f40bf95773b264e616975e766c6b49e574ee6994a80",
+      "summary": "W4a 一页折叠回忆地图（U6 骨架）。"
+    }
+  ],
+  "cards": [
+    {
+      "key": "u6-map-overview",
+      "rank": 1,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "用五步演进链串起离散扩散块扩散Medusa对比DFlash及四代2026并行方案",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 · 总览】离散扩散为什么没法做 KV Cache、块扩散如何救回缓存？搬进推测解码为何只跑 1 步去噪、DFlash 比 Medusa 强在哪又留下什么短板，后续三条平行分支与 DLite 分别在破什么瓶颈？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "全序列双向扩散从第 1 层起废掉前序 KV → 块扩散块间自回归救回缓存 → 推测解码靠目标特征+验证砍成 1 步去噪 → DFlash 破 Medusa 头间互盲但留块尾衰减 → 三路平行修块尾（DFlash2/DSpark/DSpine）→ DLite 清零 64K 草稿 KV。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "1. 扩散救缓存与 1 步化",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "全双向让前序第 1 层起隐态混入右边信息废掉 KV；块扩散冻结历史块救回缓存；进推测解码背靠目标特征与严格验证，1 趟前向即吐整块。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "2. Medusa vs DFlash",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "Medusa 多头互盲缩单链错配、留 64 节点树在高并发跨 Roofline 拐点；DFlash 5 层双向互看加 1 次融合 GEMM 写 5 层 KV_d，但末步仍并行独立采样留下块尾衰减。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "3. 三路平行修块尾",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DFlash2 走层内 2-tap 动态因果卷 + 末步双线性边打分；DSpark 走末步串行外挂禁 TP 低秩 Markov 头 + 置信度两拍自适应裁剪；DSpine 走主干逐层门控因果注入 + 白化空间逐层监督。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "4. 自适应硬墙",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "vLLM 自适应验证遇到 PP=2（末级 rank 指挥不了前级）和多租户 LoRA（CPU 预拼映射对不上 GPU 动态长度）启动即拒。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "5. DLite 无历史 + 路由",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DLite 抛弃前四者共背的 64K 草稿历史 KV、改小窗并行 + 隐空间顺序头，并可与 Suffix 走草稿端检索优先二选一路由。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DFlash2 / DSpark / DSpine 是从 DFlash 分叉出的三条平行路线，不是单线逐代取代关系。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "全双向废 KV → 块扩散救 KV+1 步去噪 → DFlash 破 Medusa 留块尾 → 三路平行修块尾 → DLite 归零草稿 KV",
+        "来源": "W4a-U6 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：W4a-U6 第 0 张总览地图卡，一屏拉通 2026 并行推测解码全谱演进骨架。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep1-bidir-kv-invalidation",
+      "rank": 2,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "从第0层与第1层隐藏状态传递解释双向扩散为何废掉历史KV及块扩散如何救回",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 1/9】KV 明明是从每个位置的隐藏状态投影出来的，为什么全序列双向掩码扩散（MDLM / LLaDA）一揭开右边 `[M]` 就让前面已定稿词的 KV Cache 全部失效？块扩散怎么救回缓存？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只有第 0 层输入是静态词嵌入、KV 不受右边影响；过完第 0 层双向 Attention 后，位置 0 送进第 1 层的隐藏状态已混入右边信息，右边从 `[M]` 变成真词，第 1 层到顶层的 KV 集体过期。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "逐层污染链路",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "单向因果注意力里位置 0 看不见位置 1，各层 h₀ 和 K/V 永远不变；全序列双向注意力里第 0 层算位置 0 时偷看了位置 1，下轮位置 1 从 `[M]` 揭开成 `x`，h₀^(1) 自己变了，后续所有层投影出的 K/V 全失效。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "块扩散救缓存",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "块扩散规定“块间自回归、块内双向扩散”：当前活动块只把新 `[M]` 当 Query，向左读缓存、块内互看；整块定稿入库后老块永不回头看新块，历史层从第 0 层到顶层 KV 纹丝不动。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别被“第 0 层词嵌入没变”迷惑——真正不能缓存的是从第 1 层一路传到顶层的上下文隐藏状态与 KV。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "第 0 层双向混入右边信息 → 第 1 层起前序 h 与 KV 全变；块扩散单向墙锁死历史块救回缓存",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p02,p10"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：把“双向注意力不能做 KV Cache”从结论讲穿到逐层隐态原理，面试追问一击必杀。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep2-anchor-and-one-step",
+      "rank": 3,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "解释DFlash推测解码仅需1步去噪的两重保障与第0位锚点词bonus_token入块原因",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 2/9】独立块扩散模型需要反复去噪多步，为什么搬进 DFlash 做推测草稿只跑 1 步前向就够？而且 DFlash 输入为什么是 `[bonus_token, [M]₁…[M]₁₅]`，多带了上轮刚交付的第 0 位锚点词 `bonus_token`？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "1 步够用靠“目标多层隐藏特征条件化 + 目标模型严格无损验证兜底”两重保障；带第 0 位 `bonus_token` 是因为这枚刚补采的新词还没跑过目标前向，没有目标特征可写进草稿历史 KV 池（`KV_d`）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "为何 1 步就够",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "独立扩散模型必须自己扛最终文本质量、一步猜不准没法回头纠错；推测解码里草稿吃进了目标深层语义特征，而且最终质量由目标模型并行验证严格把关，只需一步去噪追求最高吞吐性价比。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "为何带第 0 位锚点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "上一轮被目标接受的旧词都有目标特征写入 `KV_d`，唯独末尾刚补采出的 `bonus_token` 还没经过目标前向；把它放块首第 0 位，15 个 `[M]` 就能靠块内双向注意力立刻看到它（与串行草稿必先吃进 `bonus_token` 一脉相承）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把 DFlash 带第 0 位锚点词误解成全序列扩散的重喂前缀——历史老词全都只读 `KV_d`，绝不重算。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "1 步去噪靠目标特征+验证兜底；带 bonus_token 因新词未过目标前向、尚未进 KV_d",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p02"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：打通全序列扩散、块扩散、串行草稿与 DFlash 四代输入设计的统一因果。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep3-medusa-vs-dflash",
+      "rank": 4,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "对比Medusa头间互盲造成的单链与树验证两难及DFlash块内互看与块尾衰减",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 3/9】代码分支处，Medusa（4 个独立残差 MLP 头）一缩成 4 节点单链接受率就断崖跌，保留 64 节点候选树在 64 路并发下吞吐反而下降，根因是什么？DFlash 5 层非因果主干破了它什么短板，又留下了什么新问题？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "Medusa 各头互盲，缩单链容易把两条等价写法的 token 交叉拼错；留 64 节点树在 64 并发下扩成 4,096 验证词跨过 Roofline 拐点。DFlash 靠 5 层块内双向互看打破头间互盲，但末步仍 15 位并行独立采样留下块尾衰减。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "Medusa 两头堵",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "多个独立 MLP 头只看同一个目标末态 h_t、彼此看不见对方选了什么，分支处单链极易左右支混拼；靠 64 节点候选树兜底又会在高并发（64 × 64 = 4,096）撞穿 Roofline 算力墙拖垮吞吐。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "DFlash 质变与尾崖",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DFlash 让 15 个 `[M]` 与锚点词在 5 层非因果注意力里互相看见，单链连贯度大涨且省掉巨型候选树；但末尾过 `lm_head` 仍是各位置边缘独立采样，后位不知前位具体落子，第 10–15 位概率变平掉接受率。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "单有层内双向特征交互解决不了末步离散采样耦合——这就是 DFlash 之后三条块尾修补分支诞生的直接原因。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "Medusa 头间互盲撞单链错配/64×64 树算力墙；DFlash 块内互看救单链，但末步独立采样留块尾衰减",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p04"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：讲清早年多头并行 Medusa 与块扩散 DFlash 的核心分水岭，引出 2026 后续演进。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep4-dflash-vllm-fused-gemm",
+      "rank": 5,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "拆解vLLM里DFlash先验旧再出新步序与5层融合KVGEMM的精确张量变形",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "commit": "d7ada3aace051fecec553c185225db2259c2ac6a"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 4/9】以 8B 模型（d=4096、8 个 KV head × 128 维 = 1024）和 5 层 DFlash 草稿为例：vLLM 单次 `execute_model` 的三步调度顺序是什么？阶段 A 把本轮新接受的 `T_ctx` 行目标特征 `H_t`（`[T_ctx, 4096]`）写入全部 5 层草稿 `KV_d` 时，为什么能合并成 1 次融合 GEMM？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "vLLM 单步走“目标先验旧草稿 → 阶段 A 融合 GEMM 写新接受行进 5 层 KV_d → 阶段 B+C 产新草稿”；全部 5 层上下文 K/V 都直投自同一份目标特征 `H_t` 且彼此不串联，故可竖拼权重成 `[10240, 4096]` 一次算齐。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "先验旧、再消化、后出新",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "每轮 `execute_model` 先让目标验上一批 1+γ 个旧草稿；接着阶段 A 为适配定长 FULL CUDA Graph 虽送入全部 1+γ 行特征，但在准备 kernel 里把被拒尾部标成 `PAD_SLOT_ID`，只有被接受的 `T_ctx` 行真正写入 `KV_d`；最后阶段 B+C 拿新 `bonus_token` 吐下一批 15 词。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "5 层融合 GEMM 形状流",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "每层 KV 权重为 `[2×1024, 4096]`，启动时把 5 层竖拼成 `[5×2×1024, 4096] = [10240, 4096]`（BF16 80 MiB）；`H_t [T_ctx, 4096]` 乘权重得 `[T_ctx, 10240]`，经 `view` 拆 `[T_ctx, 5, 2, 8, 128]` 并 `permute` 劈成 K、V 各 `[5, T_ctx, 8, 128]`，融合 K-Norm + RoPE 后分写 5 层缓存。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "vLLM 一轮循环是“先验旧、再消化旧特征、后出新稿”，不要按直觉倒记成“先出新再验新”。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "先验旧→阶段 A 标 PAD_SLOT_ID 防污染 + 1 次 [T_ctx,4096]×[4096,10240] 融合 GEMM 写 5 层 KV_d→阶段 B+C 出新稿",
+        "来源": "W4a-U6 回忆地图 · vLLM qwen3_dflash"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：把 vLLM 真实调度循环顺序和 5 层融合 KV GEMM 的反直觉原理及张量形状彻底踩实。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep5-dflash2-conv-and-edges",
+      "rank": 6,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "拆解DFlash2层内2-tap分组动态因果卷积与末步低秩双线性边打分形状流",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "commit": "d7ada3aace051fecec553c185225db2259c2ac6a"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 5/9】为修补 DFlash 末步各自独立采样带来的块尾衰减，vLLM 的 DFlash2 在层内和末尾各加了哪两套算子？为什么不能把 `CandidateSelector` 的 `top_k` 放开成全词表 V=151,936？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "层内加 2-tap 分组动态因果卷积（单次 `Linear+reshape` 管 `prepare/finish` 两端），末尾用两张离线低秩码本做 Top-K 双线性 `einsum` 边打分再游走；放开全词表会让 `[V, V]` 边分矩阵显存平方爆炸。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "层内动态短卷积",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "每块位置对“自己 + 左邻 1 位”做逐通道加权，权重为静态 `base` + 动态 `delta`；`kernel_projection(d → 2·taps·num_groups)` 一次线性投影加 `.reshape()` 同时算出进出 Attn/MLP 两端系数，并在块首用 `position >= tap` 截断防跨请求串味。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "末步双线性选路",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "`lm_head` 只跑 1 次挑每位置 Top-K（如 K=16），查离线训好的前驱/后继低秩码本（r=64，两张共约 37 MiB）配语境门控 `einsum` 算出 `[B, γ, K, K]` 边分表，再顺前驱索引逐位查行游走。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "为何禁全词表",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "放开 `top_k` 到 V=151,936 会在 `_score_edges` 构建 `[V, V]` 边分矩阵，单位置就达约 231 亿项直接 OOM。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "同 batch 多条请求的 16 token 块在显存里首尾紧贴拍扁存放，卷积里漏掉 `position >= tap` 截断就会跨请求串味。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "层内单次投影 reshape 管两端 2-tap 因果卷（块首截断）；末步 37 MiB 双码本算 [B,γ,K,K] 边分游走，全词表必 OOM",
+        "来源": "W4a-U6 回忆地图 · vLLM qwen3_dflash2"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：精确掌握 DFlash2 两套核心算子的形状流、跨请求防串味细节与全词表平方爆炸反例。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep6-dspark-markov-conf-heads",
+      "rank": 7,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "拆解DSpark双头顺序Markov与批量Confidence执行流及disable_tp=True原因",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "commit": "d7ada3aace051fecec553c185225db2259c2ac6a"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 6/9】vLLM 的 DSpark 保持 5 层并行主干不动，在末尾挂了 `DSparkMarkovHead` 和 `DSparkConfidenceHead`：这两个头谁串行循环、谁一次批量算？Markov 头按什么切全词表/稀疏 Top-K，为何 `markov_w2` 写死 `disable_tp=True`？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "先串行循环 γ 步 `DSparkMarkovHead` 逐位落子，循环完再 1 次批量过 FP32 `DSparkConfidenceHead`；Markov 头按 `dspark_draft_topk` 切路径，`disable_tp=True` 用来避开 γ 步串行热路径上的跨卡通信放大。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "Markov 双路径与禁 TP",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "默认 `dspark_draft_topk=None` 走全词表 `[B, r] × [r, V_draft]`；配正整数 K 走稀疏 Top-K（从 `markov_w2` 抽 K 行做 `baddbmm` 并显式乘 `logit_scale` 对齐 `base_logits` 尺度）。因 `markov_w2` 仅 `[V_draft, r]` 很小，若改 4 卡 TP 切分，串行 γ 步每步插通信会严重放大延迟。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "1 次批量 ConfidenceHead",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "γ 步循环结束后，所有位置的 `hidden` 与（若启用）`markov_embed` 都已齐备，合并一次过单层 FP32 线性层 + `sigmoid` 算整块接受概率——注意 `confidence_head_with_markov` 默认为 `False`（纯吃 `hidden`），只有显式开启时才拼接 `markov_embed` 成 `[B·γ, d+r]`。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把 `DSparkConfidenceHead` 写成每步串行调一次，也别把拼接 `markov_embed` 当成默认必填项。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "串行 γ 步 Markov（dspark_draft_topk 双路径，disable_tp 避通信）→ 1 次批量 FP32 Confidence（with_markov 默认 False）",
+        "来源": "W4a-U6 回忆地图 · vLLM qwen3_dspark"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：彻底厘清 DSpark 模型侧双头执行顺序、双路径切换、禁 TP 与默认开关真相。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep7-vllm-adaptive-two-beat",
+      "rank": 8,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "解释vLLM自适应验证的FULL_CUDA_Graph耗时曲线测量与CPU/GPU两拍解耦机制",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "commit": "d7ada3aace051fecec553c185225db2259c2ac6a"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 7/9】vLLM 的自适应验证（`enable_adaptive_verification`）靠硬件耗时曲线跨请求动态裁剪低置信尾词：这张 FULL CUDA Graph 耗时曲线怎么拿？线上怎么做到既按实时置信度分摊、又不在当步插阻塞式 GPU→CPU 同步？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "启动预热对各档 FULL CUDA Graph 重放 5 次取中位数建阶梯耗时表；线上走两拍解耦——CPU 异步读上一拍置信度算全局最优总预算 `draft_budget`，GPU 拿本拍实时存活率做全局 `topk` 分配给各请求。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "启动测阶梯耗时表",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "捕获完所有档位 FULL CUDA Graph（如 1…512 token）并补测超出上限的大档位后，用合成 KV 上下文（默认 8192）在真卡各重放 5 次取中位数，生成 `draft_cost_ms[B]` 和 `verify_cost_ms[总验证词数]`（图上限内因 padding 呈阶梯函数、桶内边际耗时为 0）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "线上 CPU/GPU 两拍解耦",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "CPU 经双缓冲异步读上一拍置信度算降序存活率，枚举总预算 k 最大化“期望接受词数 ÷ 总步耗时”得到整数 `draft_budget`；GPU 拿本步刚算出的实时置信度做前缀累乘 `survival = cumprod(conf)`，全局 `topk(draft_budget)` 选槽并按请求求和。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "因为单条请求的存活率前缀累乘单调递减，GPU 端全局 Top-K 天然只会保留每条请求的连续前缀，绝不会掏空中间。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "预热重放 5 次建阶梯耗时表；CPU 异步用上拍置信度算全局 draft_budget，GPU 用本拍 cumprod 全局 topk 截连续前缀",
+        "来源": "W4a-U6 回忆地图 · vLLM adaptive_verification"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：把 vLLM 自适应验证“零当步同步”的工程神来之笔讲透，面试极具含金量。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep8-dspine-depth-whitening",
+      "rank": 9,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "解释DSpine逐层门控因果注入为何必须配lm_head白化空间与逐层监督",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 8/9】DSpine 把门控相邻因果注入埋进主干每一层深度。如果做消融：① 去掉“逐层输出嵌入监督”只监督最后一层；② 跳过目标 `lm_head` 的 ℓ₂ 归一化与 PCA 白化、直接把浅层原始隐态注给右邻，分别会出什么问题？DSpark 外挂头为什么不需要逐层监督？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "去逐层监督会让浅层未对齐词义空间的半成品隐态注给右邻等于灌噪、逼退门控；去 ℓ₂ 归一化与 PCA 白化则词表公共各向异性主方向会淹没具体词义差异；DSpark 吃的是末层已采样落子的离散词 ID，不碰浅层半成品。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "逐层监督 + 白化空间",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "浅层隐态本来只是中间计算半成品，没有词义对齐直接注给右邻 j 只会灌入噪声；先用目标 `lm_head` 经 ℓ₂ 归一化与 PCA 白化建各向同性统一输出空间，再逐层监督，才能让每一层都提前传递干净的因果信号。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "对比 DSpark",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DSpark 的 `DSparkMarkovHead` 挂在 5 层主干之外，查表吃的是末层已采样落定的离散词 ID，因此完全不需要逐层隐态监督。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "理解 DSpine 的关键不是“多加了一道门控”，而是“用白化统一空间 + 逐层监督把浅层隐态变成能喂给右邻的干净语义”。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "去逐层监督 → 浅层半成品灌噪退化；去 PCA 白化 → 公共主方向淹没词义；DSpark 吃末层离散 ID 不需逐层监督",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p06"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：精准掌握 DSpine 两个核心设计组件的不可替代性与消融直觉。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-ep9-dlite-history-free",
+      "rank": 10,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "说明DLite抛弃草稿历史KV的小窗并行加隐空间顺序头流程及长原文复述盲区",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【扩散草稿 9/9】64K 多轮 Coding Agent 下，5 层 DFlash 延迟暴涨、接受率骤降。DLite 用哪套计算流彻底解决 64K 长上下文草稿瓶颈？单独上 DLite 还会留下什么盲区，怎么结合无参数路线补齐？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DLite 彻底抛弃草稿历史 KV 池，只吃目标锚点隐态 h + γ 占位符在局部小窗内并行交互，再配隐空间轻量顺序头跳过中间大词表投影；但单锚点隐态难以逐字复述 40K 前长代码原文，需配 Suffix 走草稿端检索优先路由。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "无历史 + 隐空间顺序头",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DFlash/DFlash2/DSpark/DSpine 都维护草稿历史 `KV_d`，长上下文既占显存又因小草稿长程理解弱掉接受率；DLite 归零草稿历史 KV，完全借目标锚点隐态理解上下文，且顺序头在隐空间串行交互、省掉每步大词表投影，64K 延迟恒定。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "盲区与 Suffix 路由",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "64K 历史全压缩在单个锚点隐态 h 里存在信息容量上限，碰上精确照抄 40K 前罕见代码段时易掉链；工程上在进目标前先走微秒级 Suffix 历史检索，命中直接由 Suffix 交草稿、没命中再无缝切 DLite。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DLite 省掉的是草稿侧历史 KV（目标模型主 KV 照常保留），且与 Suffix 组合是草稿端二选一路由，目标永远只验 1 次。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "DLite 归零草稿历史 KV + 小窗并行 + 隐空间顺序头扛 64K；长原文复述盲区靠 Suffix 草稿端检索优先路由补齐",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p06"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：收口 2026 长上下文 Agent 并行推测解码核心路线与混合路由实战。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-causal-mask-variant",
+      "rank": 11,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "预测把DFlash五层非因果注意力改回因果下三角掩码的前向次数与块尾衰减表现",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "如果保留 DFlash 的 `[anchor, [M]₁…[M]₁₅]` 输入与目标多层特征直注 `KV_d`，只把 5 层草稿里的非因果双向注意力改回标准因果下三角掩码：① 还能 1 次前向吐出 15 个草稿词吗？② 能不能彻底消灭原版 DFlash 的块尾衰减？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "① 依然只需 1 次前向就能吐出 15 词；② 不能消灭块尾衰减，还白丢了块内双向协同。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "前向次数不变",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "单次并行送入 16 个位置、只是把掩码从全通改成下三角，纯计算流仍 1 次前向产出 15 个位置的末层隐态。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "块尾衰减根因未动",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "块尾衰减的病根在于末步 `lm_head` 仍对 15 个位置各自做边缘独立采样——位置 10 看到的只是左邻模糊隐态，仍不知道前面究竟落子了哪个具体离散词；除非退回串行逐词采样，否则消不掉衰减。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "把“层内连续隐态单向可见”误当成“末步已知前序离散落子”，是理解块尾衰减时最容易犯的混淆。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "改因果掩码仍 1 次前向，但末步仍并行独立采样不知前位离散落子，消不掉块尾衰减还丢双向协同",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p08"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：经典反事实架构诊断题，一眼验明是否真正抓准块尾衰减的离散采样病根。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-three-parallel-branches",
+      "rank": 12,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "厘清DFlash2、DSpark、DSpine是从DFlash分叉的三条平行路线及DLite的跨维定位",
+      "assessment": "discrimination",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "DFlash2、DSpark、DSpine 与 DFlash、DLite 是什么演进拓扑？它们各自在修补哪个具体瓶颈？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DFlash2、DSpark、DSpine 不是单线逐代取代，而是从同一个起点 DFlash 分叉出的三条平行分支；真正跨维解决前四者共同 64K 草稿 KV 短板的是 DLite。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "三条平行分支",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "针对 DFlash 块尾衰减：DFlash2 押注层内 2-tap 因果卷 + 末步双线性选路（主打低延迟单链）；DSpark 押注外挂低秩 Markov + 置信度动态裁剪（主打高并发吞吐）；DSpine 针对外挂头接入太晚把因果埋进主干每层（不自带高并发裁剪器）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "DLite 跨维破局",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "前四者都维护草稿历史 `KV_d`，DLite 单独把火力对准 64K 长上下文草稿 KV 膨胀，将草稿历史 KV 归零。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "面试串讲别把四篇论文编成“谁彻底淘汰谁”——点出“三路平行各攻一翼 + DLite 跨维去 KV”，技术视野立刻拉开档次。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "DFlash → {DFlash2 | DSpark | DSpine} 三路平行修块尾；DLite 跨维清零 64K 草稿 KV",
+        "来源": "W4a-U6 回忆地图 · 学习记录 p09"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：纠正线性编年史错觉，准确呈现 2026 并行推测解码的真实演进拓扑。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-adaptive-pp-lora-walls",
+      "rank": 13,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "解释vLLM自适应验证在PP=2与多租户LoRA集群启动即拒的两道底层工程硬墙",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "commit": "d7ada3aace051fecec553c185225db2259c2ac6a"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "在 vLLM 生产集群里，为什么开启自适应验证（`enable_adaptive_verification`）直接撞上 **PP=2（流水线并行）** 和 **多租户 LoRA** 两个特性时会启动即拒？底层各自卡死在哪一步？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "PP=2 卡在耗时曲线与置信度只驻留末级 rank、无法指挥第 1 级启动动态长度验证；多租户 LoRA 卡在 CPU 按固定长度预拼逐 token 映射表，与 GPU 实时动态截断长度错位，强跑会跨租户错乘权重。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "PP=2 硬墙",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "草稿置信度与自适应验证耗时曲线都只在最后一个 PP stage 的 rank 上，但目标模型并行验证必须从第 1 个 PP rank 发起，无法直接拿末级 GPU 动态裁出的长度去指挥前级。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "多租户 LoRA 硬墙",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "多租户 LoRA 在目标每层线性层给拍扁的 `[total_tokens, d]` 叠租户旁路 B_m(A_m x)，CPU 发射前须按固定长度 `num_scheduled_tokens` 预拼 `token_lora_mapping` 与分组索引；自适应验证下 CPU 只知全局总预算（如 9），GPU 现场按实时置信度切成 `[5, 3, 1]`，CPU 拿不到精确分界（硬同步会打断流水线），错位就会把请求 B、C 乘到别人的 LoRA 权重。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把 LoRA 硬墙只归因成“草稿对齐接受率下降”——即使接受率够高，CPU 预拼映射对不上 GPU 动态长度也会在启动校验直接被拦。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "PP=2 末级 rank 指挥不了第 1 级；多租户 LoRA CPU 预拼逐 token 映射对不上 GPU 动态长度致跨租户错乘",
+        "来源": "W4a-U6 回忆地图 · vLLM adaptive_verification & lora_utils"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：极高区分度的推理引擎源码级边界题，把异步流水线、PP 与 Punica/SGMV LoRA 串成一体。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-corr-diffusion-low-conf-loop",
+      "rank": 14,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "纠正离散掩码扩散置信度都不高时原地重跑迭代会触发确定性死循环的误解",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "全序列离散掩码文本扩散（MDLM / LLaDA）某一轮前向跑完后，所有 `[M]` 位置的置信度都不高。模型能一个 `[M]` 都不揭开、直接把原序列再喂回去迭代直到变高吗？为什么，实际按什么规则推进？",
+        "场景": "离散掩码扩散的标准推理去噪循环。",
+        "正确": "不能原地空转，必须按预设步数配额，把各 `[M]` 收成一个代表置信度标量（贪心取最大概率、随机取选中词概率），从高到低强制锁定配额内最靠前的几个位置，其余重盖 `[M]`。",
+        "错误": "对于有高logit的token位置，就进行采样？如果logit都不高，就再迭代直到所有[M]都采样出结果是吗？",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "错在忽略了 Transformer 前向的确定性——一个 `[M]` 都不揭开、输入一字未变，下轮算出的 logits 会完全一样，直接死循环。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "配额强制落子",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "实际推理（如 LLaDA 的 low-confidence remasking）提前定好总步数和每步配额，无论绝对置信度多高，每轮都挑相对最笃定的几个位置强制落子。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "分布迅速锐化",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "正是因为每轮有几个 `[M]` 变成了真词，下一轮双向注意力里剩余 `[M]` 看到新词，模糊分布才会迅速尖锐起来。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "扩散解码不是“等绝对分数达标再填”，而是“按步数配额跨位置排相对笃定度强制推进”。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u6-log"
+      ],
+      "content_summary": "A理由：纠正零基础接触文本扩散时最常见的直觉误区，踩实 low-confidence remasking 机制。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-corr-two-step-denoise",
+      "rank": 15,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "纠正把DFlash强行跑2步去噪缓解块尾衰减归因为缩短总块长去掉块尾的错误",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "correction",
+      "fields": {
+        "意图": "DFlash 单步一次猜 15 个草稿词时，第 10–15 位命中率骤降。如果推理时强行跑 2 步去噪（第 1 步先定稿前 7 位，第 2 步再猜后 8 位），为什么能缓解块尾掉崖？代价落在哪？",
+        "场景": "块总长依然保持 15 个草稿位不变，只是把 1 步前向拆成 2 步串行去噪。",
+        "正确": "总块长仍是 15 并未缩短，缓解原因在于第 1 步先锁定了前 7 个离散草稿词，让第 2 步预测第 8–15 位时不再面对空白 `[M]` 而是接着前 7 词条件推进；代价是草稿前向翻倍、拉高延迟和 ITL。",
+        "错误": "可以在一定程度上缓解块尾的接受率下降，但这是因为减少了块长度，直接去掉了块尾。",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "判断能缓解尾崖且草稿翻倍拉高延迟/ITL 都是对的，错把机制归因成了“缩短总块长去掉块尾”。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "真正机理",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "总输出仍是 15 个草稿词，改变的是后 8 位获得了前 7 位已经落定的离散 token 作为明确条件，打破了全块盲猜的边缘独立性。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "代价权衡",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "草稿前向直接翻倍成 2 趟，违背了 1 步并行草稿的初衷，因此 2026 后续路线选择在单步主干内外补因果（DFlash2/DSpark/DSpine）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "分清“缩短总块长 γ”与“同块长拆两步条件化”——前者直接砍掉最大单轮吞吐上限，后者翻倍草稿延迟。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u6-log"
+      ],
+      "content_summary": "B：拧准 2 步去噪的真实因果，反衬单步修补路线的存在价值。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-corr-suffix-dlite-routing",
+      "rank": 16,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "纠正将Suffix检索与DLite组合误解为串联神经网络重跑或目标两次并行验证",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "64K Coding Agent 用 DLite 做无历史并行草稿，再结合无参数 Suffix 检索补齐 40K 前长代码原文精确复述盲区。两者怎么拼？并行验证是不是要做两次（先验 Suffix 再验 DLite）？",
+        "场景": "同一轮推理中同时配置 Suffix 历史检索与 DLite 神经草稿器。",
+        "正确": "既不把检索结果再送进 DLite 重算，也绝不做两次目标验证；而是草稿端“检索优先二选一路由”，验证端永远只进 1 次目标模型前向。",
+        "错误": "让DLite再检索出的结果上再处理；“由 Suffix 零成本直接吐词，没命中再无缝切给 DLite”的话，并行验证要做两次吗？",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "先后错在两处：先想把 Suffix 结果串联送进 DLite 神经网络重算，随后又把“命中与否”误当成了目标验证后的结果，以为要跑两次并行验证。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "草稿端二选一",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "路由全发生在进目标模型之前的草稿生成阶段：Suffix 树先花微秒级查 40K 历史，搜到长原文匹配就直接由 Suffix 交草稿、本轮跳过 DLite；没搜到匹配才切给 DLite 跑一次无历史草稿。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "验证端永远 1 次",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "无论本轮草稿来自哪一路，最终都只交给目标模型做 1 次并行验证（就算进阶两路同时出稿，也是验证前拼成小树靠 Tree Attention 1 次验完）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "看到多草稿器组合先分清边界：路由切换全在进目标模型之前，绝不拿目标模型昂贵的前向跑两趟。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u6-log"
+      ],
+      "content_summary": "A理由：纠正组合草稿器时极易犯的“串联重算/两次验证”架构误区。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-corr-dflash2-dspark-compat",
+      "rank": 17,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "纠正误判DFlash2层内因果卷积与DSpark自适应验证裁剪不兼容的错误",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "commit": "d7ada3aace051fecec553c185225db2259c2ac6a"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "团队想在同一个 5 层 DFlash 草稿模型上，同时装上 DFlash2 的层内 2-tap 分组动态因果卷积和 DSpark 的 `DSparkConfidenceHead` + 跨请求自适应验证裁剪。算法和 vLLM 源码上这两项兼容互补吗？为什么，源码开关是怎么设计的？",
+        "场景": "架构评审：评估在同一个 vLLM 5 层 DFlash 草稿模型中同时启用 DFlash2 主干卷积与 DSpark 自适应验证裁剪。",
+        "正确": "完全兼容、天然互补：卷积改 5 层主干内部特征，裁剪管草稿吐词后的高并发验证预算；`with_markov` 默认就是 `False`（纯吃 `hidden` 也能预测），且 vLLM 的 `dflash2/speculator.py` 已原生接好自适应验证。",
+        "错误": "DSparkConfidenceHead+ 跨请求动态验证裁剪则是用于剪裁不必要的草稿验证，但它需要来自DSparkMarkovHead的markov_embed。二者并不互补，不太兼容。",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "记对了 `with_markov` 可以拼 `markov_embed`，但错把它当成了强制前提，误判了两个处于不同阶段模块的兼容性。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "阶段正交互补",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "DFlash2 层内卷积发生在 5 层主干前向内部、负责拉高单链草稿质量；自适应验证裁剪发生在吐词之后、负责按硬件耗时曲线砍掉高并发低置信尾词，完全不打架。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "源码原生支持",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "vLLM 的 `qwen3_dspark.py` 里 `confidence_head_with_markov` 是可选开关且默认 `False`；`dflash2/speculator.py` 已经直接接入 `enable_adaptive_verification`。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "评审组合方案先画阶段切面：主干内提质（卷积）与吐词后控预算（自适应裁剪）天然正交，部署时另行核对 PP 与多租户 LoRA 集群约束。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u6-log"
+      ],
+      "content_summary": "A理由：纠正真实源码架构评审误判，形成按“主干内 vs 吐词后”切面评估组合方案的直觉。",
+      "depends_on": []
+    },
+    {
+      "key": "u6-oral-synthesis",
+      "rank": 18,
+      "domain": "llm-inference-parallel-specdec",
+      "recall_target": "向面试官90秒从零串讲扩散与块扩散引入推测解码对比Medusa及2026并行演进",
+      "assessment": "oral",
+      "layer": "oral",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 3,
+      "template_id": "oral",
+      "fields": {
+        "问题": "向面试官用 90 秒从头讲清：扩散和块扩散是怎么被引入推测解码的？为什么只跑 1 步去噪就行？比早年 Medusa 强在哪？从 DFlash 到 DFlash2、DSpark、DSpine 再到 DLite，各自在修补什么具体瓶颈？",
+        "参考回答": "全序列双向扩散过完第 0 层就让第 1 层起前序隐态混入右边信息，历史 KV 全失效；块扩散靠“块间自回归、块内双向去噪”锁死老块救回缓存。搬进推测解码后背靠目标特征与严格验证，1 步前向就能吐整块。相比 Medusa 多头互盲（缩单链错配、留 64 节点树在 64 并发扩成 4,096 词跨 Roofline 拐点），DFlash 5 层双向互看加 1 次融合 GEMM 写 5 层 KV_d，但末步仍并行独立采样留下块尾衰减。三条平行分支各修一翼：DFlash2 层内加 2-tap 动态因果卷、末步做双线性边打分；DSpark 末步串行挂禁 TP 的低秩 Markov 头配两拍解耦自适应验证扛高并发；DSpine 把门控因果注入与白化空间逐层监督埋进每层。最后 DLite 归零 64K 草稿历史 KV，用小窗并行加隐空间顺序头扛 Agent，并配 Suffix 检索优先路由补长原文复述。",
+        "评分锚点": [
+          "全双向第 1 层起废 KV → 块扩散救 KV → 推测解码靠目标特征与验证砍成 1 步去噪",
+          "Medusa 头间互盲与 64 节点树 Roofline 两难 vs DFlash 块内互看与 5 层融合 GEMM",
+          "DFlash 块尾衰减与 DFlash2 / DSpark / DSpine 三条平行修补分支（含两拍解耦自适应验证）",
+          "DLite 归零 64K 草稿 KV + 隐空间顺序头，并配 Suffix 检索优先路由补原文复述"
+        ],
+        "来源": "W4a-U6 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u6-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把 W4a-U6 完整演进链浓缩成 90 秒面试全景口述稿。",
+      "depends_on": [
+        "u6-map-overview",
+        "u6-ep1-bidir-kv-invalidation",
+        "u6-ep3-medusa-vs-dflash",
+        "u6-ep7-vllm-adaptive-two-beat",
+        "u6-ep9-dlite-history-free"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,625 @@
+{
+  "schema": "memo-cards.request/v1",
+  "output_collection": "inference-cards",
+  "target": "推理框架/cards/2026-11-23-W4a-U1-RadixAttention与前缀缓存.md",
+  "selection": "complete",
+  "sources": [
+    {
+      "id": "w4a-u1-log",
+      "collection": "inference-study-logs",
+      "path": "推理框架/log/2026-11-23-W4a-U1-RadixAttention与前缀缓存.md",
+      "sha256": "bcb1d9adc33f61be1f8f747004d709aac9d76e13901dcde4ae65dd8f7c5f8ae9",
+      "summary": "W4a 单元一结构化学习记录：前缀分叉、保护引用、叶子淘汰与 vLLM 块哈希对照。"
+    },
+    {
+      "id": "w4a-map",
+      "collection": "review-maps",
+      "path": "计划/复习地图/W4a-SGLang与推测解码.md",
+      "sha256": "7bee61fa421a070560eb9f40bf95773b264e616975e766c6b49e574ee6994a80",
+      "summary": "W4a 一页折叠回忆地图（U1 骨架）。"
+    }
+  ],
+  "cards": [
+    {
+      "key": "u1-map-overview",
+      "rank": 1,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "用五步主线串起SGLang前缀树复用保护淘汰与vLLM对照",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【前缀复用 · 总览】两条请求共享同一段长系统提示词，SGLang RadixAttention 怎样判定复用边界、何时保护与淘汰节点，与 vLLM 块哈希如何对比，双实例路由又怎么取舍？按主线串出五个关键环节的核心规则。",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "先按因果分叉划界，再靠引用计数护住活跃前缀，缺槽才按 LRU 删无引用叶子；同粒度下与 vLLM 拼的是数据结构与回收顺序，路由则比排队代价和省下的 prefill 差。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "分叉截断",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "因果注意力下首次分叉位之后可见上文已变，后缀必须重新前向。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "引用与驻留",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "运行期给整条命中路径加引用；引用归零仍驻留树上供复用，直到缺槽且成为无引用叶节点才淘汰。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "对照 vLLM",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "默认 SGLang 每页 1 token、vLLM 每块 16 token；调成同粒度后命中长度一致，区别在压缩前缀树 vs 链式块哈希及各自回收顺序。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "实例路由",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "命中但排队 vs 空闲全量 prefill，拿排队等待时间直接比两条真实 prefill 路径的耗时差。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把页/块粒度带来的命中率差异，误当成前缀树和块哈希算法本身的优劣。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "分叉截断 → 引用驻留 → 无引用叶子淘汰 → 同粒度比结构 → 路由算净差",
+        "来源": "W4a-U1 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：W4a-U1 第 0 张总览地图卡，一屏拉起前缀缓存主线骨架。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-ep1-fork-boundary",
+      "rank": 2,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "解释因果注意力下首次分叉后为何相同token位置也不能复用KV",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【前缀复用 1/4】请求 A 的提示词已经进了前缀缓存。新请求 C 和 A 前 4 个 token 完全一致，第 5 位分叉，但第 6 到第 10 位的 token ID 又和 A 一字不差。C 能跳过第 6–10 位的 prefill 吗？为什么？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "不能，C 只能复用分叉前的前 4 位，第 5 位及之后全部要重新前向。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "上文依赖",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "因果注意力里，第 6–10 位的隐藏状态和 KV 是看着前面全部历史算出来的；第 5 位一变，它们看到的上文已经和 A 不同。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "B 和 D 共享了同一段前缀，等它们先后跑完、引用计数归零后，这段 KV 会马上被删掉吗？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "前缀匹配只能从序列开头连续对齐到分叉前一位，绝不能跳过分叉位去拼后面看似相同的片段。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "第 5 位分叉改写后续上文；前缀复用只能连续到分叉前一位",
+        "来源": "W4a-U1 回忆地图 · 学习记录 p02"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：面试常考前缀缓存失效边界，防止误以为位置和 token ID 相同就能跳位复用。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-ep2-ref-protection",
+      "rank": 3,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "判断共享前缀在并发请求先后结束后的引用保护与驻留条件",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【前缀复用 2/4】SGLang 0.5 里请求 B 和 D 共享同一段前缀树节点，各自在树下挂着不同的后缀子节点。B 先结束、接着 D 也结束，共享前缀的引用计数归零了，这段 KV 会立刻退回分配器吗？要满足什么条件才会被真正淘汰，为什么不能直接删它？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "不会。引用归零只解除并发锁定，共享前缀仍留在树上供复用；因为下面还挂着后缀子节点，它连淘汰候选都进不去，必须等子节点删光、自己变成无引用叶节点且显存仍缺槽时才回收。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "并发保护",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "B 结束时 D 还持有一份保护引用，共享前缀被并发锁住不能淘汰。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "子树阻挡原因",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "后缀子节点必须经父前缀连到树根才能构成完整前缀路径，不能先把中间节点挖空；因此只要下面还有驻留子节点，父节点即使引用归零也不进可淘汰候选。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "真正淘汰条件",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只有显存吃紧、树下驻留后缀全被删光、共享前缀自己变成无引用叶节点，且此时仍缺槽位，才会被淘汰回收。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "真到显存吃紧开删时，SGLang 挑哪个叶子下手？旧请求 A 的末页一定在叶子上吗？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "引用归零只代表解除并发保护，既不是立刻释放显存，也不让还挂着子树的内部节点马上进淘汰候选。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "引用归零只解并发锁；子树未清不进候选；成无引用叶子且仍缺槽才删",
+        "来源": "W4a-U1 回忆地图 · SGLang 0.5 RadixCache"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：厘清共享前缀生命周期与回收时机，避免把引用归零等同于立刻释放。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-ep3-leaf-eviction",
+      "rank": 4,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "解释SGLang无引用叶子LRU淘汰与压缩节点整叶回收",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【前缀复用 3/4】SGLang 0.5 显存紧张需要腾出 1 页 KV 空间，旧请求 A 早已结束且保护引用已归零。它按什么顺序选淘汰对象？为什么 A 的末页仍可能删不掉，而被选中的节点有时一次会归还 2 页？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "先筛无引用驻留叶节点按默认 LRU（最后访问时间）整叶淘汰：若 A 后面挂着更长分支，其末页落在内部节点删不掉；压缩叶跨多页时，就算只缺 1 页也会整叶归还。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "末页在内节点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "如果 A 的末页后面还接着更长请求的后缀分支，A 的末页就处在树中间而非叶节点，受子树阻挡无法直接被淘汰。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "整叶归还",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "压缩前缀树会把连续无分叉路径合并成一个节点；若被选中的叶节点占了 2 页，就算本次只缺 1 页，也会一次把这整叶 2 页全部归还。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "同样在第 20 位分叉，把 SGLang 换成 vLLM 的块哈希缓存，两边能复用的长度差在哪？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把“请求末尾”和“前缀树叶节点”画等号——只要后面挂着更长分支，已结束请求的末尾也在树中间。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "先筛无引用叶子 + LRU；末页可落内节点，压缩叶按整叶归还",
+        "来源": "W4a-U1 回忆地图 · 学习记录 p06-p07"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：抓住压缩前缀树两个反直觉工程细节（末页在内节点、整叶多页回收），答透 SGLang 淘汰机制。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-ep4-sglang-vs-vllm-granularity",
+      "rank": 5,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "对比SGLang每页1token与vLLM每块16token在分叉时的复用边界与链式哈希",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "vllm",
+        "version": "0.26.0",
+        "commit": "568afb3a13806beb53bb2e6bd518269357b237c0"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【前缀复用 4/4】两条 49 token 的提示词只有第 20 位不同。在 SGLang 0.5（每页 1 token）和 vLLM 0.26（每块 16 token）下，各自能复用前多少位？vLLM 的第 3 块（第 33–48 位）token ID 全相同，为啥不能单独命中？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "SGLang 能复用前 19 位，vLLM 按整块查找只能复用前 16 位；第 3 块因链式哈希改变而不能单独命中。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "粒度差异",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "SGLang 页长为 1，可以精确切到分叉前 1 位（前 19 位）；vLLM 整块按 16 切，第 2 块（17–32 位）含分叉位整块失效，只剩第 1 块（1–16 位）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "链式块哈希",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "vLLM 每块的缓存键由“前一块哈希 + 本块 token ID + 附加信息”共同算出；第 2 块变了，第 3 块继承的前块哈希跟着变，绝不会把不同上文的同名块误命中。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "链式哈希正是块缓存保证因果上文一致的锁：前面任何一块变了，后面全链失效。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "SGLang 页 1 复用 19 位；vLLM 块 16 复用 16 位，链式哈希锁住后续块",
+        "来源": "W4a-U1 回忆地图 · 学习记录 p04"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：面试高频横向对比题，用具体分叉位说清粒度差异与链式块哈希防错机制。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-same-granularity-data-struct",
+      "rank": 6,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "区分同粒度16下SGLang前缀树与vLLM块哈希的数据结构与回收顺序",
+      "assessment": "discrimination",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "如果把 SGLang 0.5 的页长和 vLLM 0.26 的块长都设成 16，同一分叉请求的复用长度就完全一样了。此时两套方案在查找结构和空闲回收顺序上还有什么本质差别？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "命中长度拉平后，核心差别在“压缩前缀树 vs 链式哈希表”以及“无引用叶子 LRU vs 空闲队头回收”。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "索引结构",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "SGLang 沿树边按子节点和连续 token ID 找已有槽号；vLLM 把前块哈希、本块 ID 和附加信息编成键，在块池哈希表里逐块查。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "回收顺序",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "SGLang 先筛无引用驻留叶节点，再按 LRU 淘汰；vLLM 优先分配无哈希空闲块，再从带哈希空闲块队列头取（同一请求释放的完整缓存块按逆逻辑序进队尾，优先保前缀、先回收尾部）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "同设粒度 16 且共同前缀仍驻留时，单条请求的复用长度一致；一旦显存吃紧触发淘汰，整叶 LRU 与空闲队列逐块回收的差异仍会拉开实际驻留与整体命中率。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "同粒度命中等长；SGLang 走树+无引用叶 LRU，vLLM 走链式哈希+空闲队头",
+        "来源": "W4a-U1 回忆地图 · 学习记录 p05-p06"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：拆开“参数粒度”和“索引/回收结构”两层，应对面试官追问“调成同粒度还差啥”。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-routing-tradeoff",
+      "rank": 7,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "权衡前缀缓存命中排队与空闲实例全量prefill并设计受控TTFT复测",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "线上有两台推理实例：甲缓存了 2,048 个讲义 token 但前面在排队，乙完全空闲却要做全量 prefill。该按什么临界值选实例，复测验证时怎么设计对比？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "把甲的排队等待时间，直接和“全量 prefill 与命中 2,048 位 prefill 两条真实路径的耗时差”比大小，谁总首字短选谁；复测时每轮还原甲、乙初始缓存与排队态，发同一流式请求从客户端量 TTFT。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "决策临界",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "排队时间小于省下的 prefill 计算差值时选甲（靠缓存净赚）；排队一旦超过省下的 prefill 时间，直接发空闲的乙更快。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "受控复测",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "发同一条流式请求分别打甲、乙，从客户端计量首个生成 token 到达时间（TTFT）；每轮复测前都把甲、乙恢复到各自初始缓存态与排队条件再测。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别按“命中率高就必路由到甲”拍脑袋——高排队延迟很容易把前缀复用省下的时间全吃光。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "比排队时间 vs 两条 prefill 耗时差；复测还原初态从客户端量 TTFT",
+        "来源": "W4a-U1 回忆地图 · 学习记录 p08"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：覆盖缓存感知路由（cache-aware routing）核心权衡与线上实测口径。",
+      "depends_on": []
+    },
+    {
+      "key": "u1-oral-synthesis",
+      "rank": 8,
+      "domain": "llm-inference-prefix-cache",
+      "recall_target": "向面试官60到90秒串讲RadixAttention前缀复用淘汰与vLLM对照",
+      "assessment": "oral",
+      "layer": "oral",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 3,
+      "template_id": "oral",
+      "fields": {
+        "问题": "向面试官用 60–90 秒讲清：SGLang 的 RadixAttention 怎么复用共享前缀 KV、多请求结束后何时淘汰，以及和 vLLM 块缓存相比差异在哪、缓存感知路由怎么权衡？",
+        "参考回答": "多条请求共享长提示词时，SGLang 用压缩前缀树索引已算好的 KV 槽位。因果注意力依赖全部上文，一旦某位分叉，只能复用到分叉前一位，后续就算 token ID 相同也要重算。请求执行期给命中路径加保护引用；全结束引用归零只解除并发锁定，只要树下还挂着后缀子节点，父前缀连淘汰候选都进不去。直到显存吃紧且子节点删空，才按默认 LRU 对无引用驻留叶节点整叶淘汰（若压缩叶占多页会整叶归还）。对比 vLLM：默认 SGLang 每页 1 token、vLLM 每块 16 token，分叉落块中时 SGLang 复用更细，vLLM 靠链式块哈希锁住后续块不误命中。多实例路由时，拿排队时间直接比全量与命中两条真实 prefill 的耗时差，复测还原初态从客户端量 TTFT。",
+        "评分锚点": [
+          "因果分叉即截断，后续相同 token ID 不可跨位复用",
+          "引用归零只解并发锁 + 子树未清不进候选 + 缺槽按无引用叶子 LRU 整叶淘汰",
+          "默认粒度差（每页 1 token vs 每块 16 token）与 vLLM 链式块哈希防误命中",
+          "路由比排队时间与两条 prefill 耗时差，复测还原初态量客户端 TTFT"
+        ],
+        "来源": "W4a-U1 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u1-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把 W4a-U1 追剧主线与路由权衡串成 60–90 秒面试口述稿。",
+      "depends_on": [
+        "u1-ep1-fork-boundary",
+        "u1-ep2-ref-protection",
+        "u1-ep3-leaf-eviction",
+        "u1-ep4-sglang-vs-vllm-granularity",
+        "u1-routing-tradeoff"
+      ]
+    }
+  ]
+}

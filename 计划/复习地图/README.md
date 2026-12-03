@@ -33,5 +33,9 @@
 | W4-U4 · 多模态链路与 RoPE／M-RoPE | 待补（[W4 账本](../八周冲刺进度/W4.md)） | — | ⬜ 未练 | — |
 | W4-U5 · 三张 Case Card 的证据审计 | 待补（[W4 账本](../八周冲刺进度/W4.md)） | — | ⬜ 未练 | — |
 | W4-U6 · 综合 Mock 与投递门槛复核 | 待补（[W4 账本](../八周冲刺进度/W4.md)） | — | ⬜ 未练 | — |
-| W4a-U1 · RadixAttention 与前缀缓存 | 待补（[W4a 账本](../八周冲刺进度/W4a.md)） | — | ⬜ 未练 | — |
-| W4a-U2 · SGLang 调度与组批 | 待补（[W4a 账本](../八周冲刺进度/W4a.md)） | — | ⬜ 未练 | — |
+| W4a-U1 · RadixAttention 与前缀缓存 | [W4a-SGLang与推测解码.md#w4a-u1](W4a-SGLang与推测解码.md#w4a-u1) | — | ⬜ 未练 | — |
+| W4a-U2 · SGLang 调度与组批 | [W4a-SGLang与推测解码.md#w4a-u2](W4a-SGLang与推测解码.md#w4a-u2) | — | ⬜ 未练 | — |
+| W4a-U3 · 结构化输出 | [W4a-SGLang与推测解码.md#w4a-u3](W4a-SGLang与推测解码.md#w4a-u3) | — | ⬜ 未练 | — |
+| W4a-U4 · 推测解码的正确性与收益 | [W4a-SGLang与推测解码.md#w4a-u4](W4a-SGLang与推测解码.md#w4a-u4) | — | ⬜ 未练 | — |
+| W4a-U5 · 主流推测解码与 GLM-5.3-Flash 的 MTP | [W4a-SGLang与推测解码.md#w4a-u5](W4a-SGLang与推测解码.md#w4a-u5) | — | ⬜ 未练 | — |
+| W4a-U6 · 并行推测解码专题（扩展） | [W4a-SGLang与推测解码.md#w4a-u6](W4a-SGLang与推测解码.md#w4a-u6) | — | ⬜ 未练 | — |

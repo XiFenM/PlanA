@@ -1,0 +1,965 @@
+{
+  "schema": "memo-cards.request/v1",
+  "output_collection": "inference-cards",
+  "target": "推理框架/cards/2026-11-30-W4a-U4-推测解码的正确性与收益.md",
+  "selection": "complete",
+  "sources": [
+    {
+      "id": "w4a-u4-log",
+      "collection": "inference-study-logs",
+      "path": "推理框架/log/2026-11-30-W4a-U4-推测解码的正确性与收益.md",
+      "sha256": "fbff3fba7ddd32d41c8104d39750a075cbcff427dff1ff76a05b8689ee1953d7",
+      "summary": "W4a 单元四结构化学习记录：微型 prefill 验证、削峰填谷无损推导、加速比与高并发边界。"
+    },
+    {
+      "id": "w4a-map",
+      "collection": "review-maps",
+      "path": "计划/复习地图/W4a-SGLang与推测解码.md",
+      "sha256": "7bee61fa421a070560eb9f40bf95773b264e616975e766c6b49e574ee6994a80",
+      "summary": "W4a 一页折叠回忆地图（U4 骨架）。"
+    }
+  ],
+  "cards": [
+    {
+      "key": "u4-map-overview",
+      "rank": 1,
+      "domain": "llm-inference-specdec",
+      "recall_target": "用五步主线串起推测解码并行验证无损证明加速比高并发拐点与TPOT指标",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【推测解码 · 总览】推测解码如何用一次大模型前向白嫖闲置算力，同时保证随机采样严格无损、判清加速与倒挂边界，并区分它降低的延迟指标？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "草稿串行猜 γ 词 → 目标做 γ+1 微型 prefill 全位出分布 → 削峰填谷保无损 → 按 E[L]/(τ+γc)（c 为草稿相对耗时比）算净加速 → 高并发推高验证膨胀倍数 τ 会倒挂，真正降的是 TPOT 而非 ITL。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "并行验稿",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "自回归 decode 访存受限、算力闲置；目标模型一次验 γ+1 位置并全位过 lm_head，首次拒绝即截断回退目标与草稿 KV，末尾必交 1 枚新词作下轮起点 x₀。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "削峰填谷",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "以 min(1, p/q) 接受，拒后从残差 norm(max(0, p−q)) 补采，高估词在残差里归零，输出严格还原目标分布 p。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "收益与拐点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "期望交付 E[L] = (1−α^(γ+1))/(1−α)；草稿成本 γc 线性涨而收益等比递减；大 batch、GQA 长上下文和 lm_head 读写会提前推高 τ。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "指标分家",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "单轮变长、成批吐字：平均每词耗时 TPOT 大降，但脉冲式相邻回包间隔（chunk ITL / P99）反而可能略涨。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "接受率 α 稳在 0.70 没掉，只要高并发把验证膨胀倍数 τ 推破临界值，吞吐一样会跌破 1×。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "微型 prefill 验稿 → 削峰填谷保无损 → E[L]/(τ+γc) → 高并发 τ 倒挂 → 降 TPOT 不降 ITL",
+        "来源": "W4a-U4 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：W4a-U4 第 0 张总览地图卡，一屏拉起推测解码理论与硬件边界骨架。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-ep1-micro-prefill-kv",
+      "rank": 2,
+      "domain": "llm-inference-specdec",
+      "recall_target": "说明目标模型并行验证的微型prefill形态全位lm_head拒绝截断与双侧KV对齐",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【推测解码 1/5】自回归 decode 访存受限、算力闲置。草稿刚串行猜出 γ 枚词，连同上一轮末尾新交付的起点词 x₀ 共 γ+1 个位置，目标模型手里还没有这批草稿词的 KV Cache。并行验证形态上为何像微型 prefill，和普通 prefill 最关键的差别在哪？验完后双侧 KV 怎么对齐？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "目标侧走长度为 γ+1 的微型 prefill/extend 批量算 KV，最关键的差别是全部 γ+1 位都要过 lm_head（普通 prefill 只取末位）；首次拒绝即截断后面草稿并同步回退目标与草稿 KV，末位新交付词顺势接力为下一轮起点 x₀。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "微型 prefill 验证",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "目标复用已确认前缀 KV、对这 γ+1 个新位置批量投 Q/K/V 写槽并做因果 Attention，再把全部 γ+1 位送进 lm_head 一次产出分布 p₁…p_{γ+1} 供逐位核对。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "截断与末位接力",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "一旦某位拒绝立刻截断其后全部草稿；无论是中途补采的修正词，还是全过赚到的第 γ+1 枚奖励词，都刚出炉尚未进过目标前向，正好当下一轮输入起点 x₀ 补算 KV。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "草稿 KV 同步",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只要草稿侧带自回归注意力（独立小模型或 MTP/EAGLE 层），被拒词的草稿 KV 也须同步回退，并在下轮猜词前补喂刚交付的新词。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "纯查表无参数草稿（如 N-gram / Suffix）不跑神经网络，才完全没有草稿 KV 需要回滚。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "decode 访存受限 → γ+1 微型 prefill + 全位 lm_head；首次拒绝截断，双侧同步回退 KV，末位新词接力 x₀",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p01"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：把推测解码落实到 KV 槽位、拒绝截断与 lm_head 执行细节，防止误以为并行验证直接复用草稿 KV。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-ep2-rejection-lossless",
+      "rank": 3,
+      "domain": "llm-inference-specdec",
+      "recall_target": "用削峰填谷与Rx乘p_prime恒为零证明随机拒绝采样的严格无损性",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【推测解码 2/5】非贪心随机采样下，草稿按分布 q 提议词 x、目标真实分布是 p（本步总接受率 β = ∑min(p, q)）。推测解码如何靠接受概率与残差补采保证最终分布严格等于 p？为什么“被拒后重采又抽回同一个词”的概率严格为 0？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "高估词按 min(1, p/q) 削峰接受、拒后从残差分布 norm(max(0, p−q)) 定向填谷；只有 q>p 的词才会被拒，而它们在残差分布里严格归零，所以绝不会拒后重抽回同词。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "两路合计还原 p",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "词 x 直接被接受的概率是 q(x)·min(1, p(x)/q(x)) = min(p(x), q(x))；整步总拒绝概率 1−β 恰好等于残差分布的分母 ∑max(0, p−q)，乘上残差 p′(x) 后正好补齐欠缺的 max(0, p(x)−q(x))。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "为何乘总拒绝 1−β 严丝合缝",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "总拒绝 1−β 拆成“拒其他词 R_{≠x} + 拒 x 自己 R_x”；低估词绝不被拒（R_x=0），高估词残差为零（p′(x)=0），故 R_x·p′(x) ≡ 0，直接写 (1−β)·p′(x) 与 R_{≠x}·p′(x) 完全相等。"
+                }
+              ]
+            },
+            {
+              "type": "display",
+              "parts": [
+                {
+                  "type": "formula",
+                  "katex": "P(X=x)=\\min(p(x),q(x))+(1-\\beta)\\cdot\\frac{\\max(0,p(x)-q(x))}{1-\\beta}=p(x)"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "一旦放宽接受阈值（如 2p/q）或偷懒直接从原始 p 补采，高估词在补采里“复活”就会立刻破坏严格无损。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "削峰 min(1, p/q) + 填谷 norm(max(0, p−q))；R_x·p′(x) ≡ 0，严格还原 p(x)",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p07"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：面试手推推测解码无损证明的必考核心，含总拒绝率与 R_x·p′(x)≡0 死角闭环。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-ep3-speedup-optimal-gamma",
+      "rank": 4,
+      "domain": "llm-inference-specdec",
+      "recall_target": "推导推测解码期望交付词数与加速比公式并说明最优步数准则与alpha获取",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【推测解码 3/5】已知单步期望接受率 α、草稿步数 γ、草稿/目标相对耗时比 c 与目标验证耗时膨胀倍数 τ。每轮期望交付词数和理论加速比怎么写？为什么 γ 越大不一定越快，工程上怎么求最优整数步数 γ* 并获取线上 α？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "期望交付 E[L] = (1−α^(γ+1))/(1−α)，理论加速比 = E[L] / (τ + γc)；因为草稿成本 γc 线性涨而交付收益等比递减，工程上按边际不等式离散试出最优 γ*，并靠离线回放与线上滑窗追踪拿 α。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "边际停步准则",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "每多猜 1 步带来的边际产出是 α^(γ+1)、边际耗时是 c；从 γ=1 往后试，当 α^(γ+1)/c 首次跌破当前整体加速比 Speedup(γ) 时停手（连续求导无初等闭式解）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "α 的工程获取",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "上线前用贴近真实业务的同采样参数离线回放测接受曲线；上线后引擎每轮验证本就知道通过几词，直接滑窗追踪并配合草稿置信度动态停稿。"
+                }
+              ]
+            },
+            {
+              "type": "display",
+              "parts": [
+                {
+                  "type": "formula",
+                  "katex": "\\text{Speedup}(\\gamma)=\\frac{1-\\alpha^{\\gamma+1}}{(1-\\alpha)(\\tau+\\gamma c)}"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "低接受率叠高耗时比时多猜纯亏：例如 α=0.50、c=0.25、τ=1 时，γ=1 加速 1.20×，拉到 γ=4 反而掉到 0.96875×。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "E[L]/(τ+γc)；草稿线性涨、收益等比降，按 α^(γ+1)/c > Speedup(γ) 离散找 γ*，线上滑窗追 α",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p04"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：掌握定量加速比公式、最优 γ* 判据与工程实测 α 闭环，能当场做数值判断。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-ep4-roofline-tau-amplifiers",
+      "rank": 5,
+      "domain": "llm-inference-specdec",
+      "recall_target": "解释高并发Roofline拐点及GQA长上下文与lm_head读写如何提前拉高tau",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【推测解码 4/5】某服务单步接受率 α=0.70、草稿步数 γ=3、耗时比 c=0.05，低并发加速 2.20×，晚高峰并发一涨吞吐却跌破 1×。为什么 α 没掉仍会倒挂？真实系统里哪两块大头会让验证膨胀倍数 τ 比线性层 Roofline 估算更早抬头？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "高并发把总验证 token 数 B(γ+1) 推过硬件算力拐点，验证膨胀倍数 τ 陡增（本题 τ > 2.383 即跌破 1×）；真实系统里 GQA 长上下文 Attention 和 lm_head 巨型 FP32 logits 双向读写会让 τ 更早抬头。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "GQA 放大效应",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "并行验证让每条请求带 γ+1 个 query 扫历史 KV，叠乘 GQA 组大小 G（如 G=8, γ+1=5 即 40 个 query，树验证 16 节点更达 128），单条长上下文请求的 Attention 自己就会逼近算力拐点。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "lm_head 带宽不可复用",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "并行验证必须对全部 B(γ+1) 个位置过 lm_head 并一写一读 FP32 logits（如 70B 152K 词表在 B=64, γ=7 时双向 HBM 读写达 622.3 MB，堪比 TP=4 单卡 lm_head 权重），严格随 B(γ+1) 线性暴涨。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "估算验证开销别只算线性层权重复用——大词表模型在中等并发下，lm_head logits 读写就能把 τ 明显抬离 1.0。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "大 batch 跨拐点推高 τ 倒挂；GQA 长上下文 + lm_head FP32 logits 双向读写提前放大 τ",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p05"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：高阶框架工程师区分度问题——讲透为何单算 Linear Roofline 会严重低估真实验证耗时。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-ep5-tpot-vs-itl",
+      "rank": 6,
+      "domain": "llm-inference-specdec",
+      "recall_target": "区分推测解码压低TPOT与脉冲成批吐字抬高相邻回包间隔ITL的因果",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【推测解码 5/5】70B 模型挂轻量草稿（耗时比 c=0.04、步数 γ=4）后，低并发代码补全总耗时快了近 3 倍，前端却告警 P99 相邻回包间隔（ITL）反涨 16%–20%。为什么两项延迟指标会反向变化？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "推测解码压低的是平均每词耗时 TPOT 和整条延迟 E2E；但单轮要串行打完草稿再做目标验证，单轮耗时拉长到 (τ+γc)·T_p（T_p 为普通单步 decode 耗时，本题低并发 τ≈1 时即 1.16×）并成批吐字，导致脉冲式相邻回包间隔（ITL）反涨。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "TPOT vs ITL 分家",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "普通 decode 每步只吐 1 词，TPOT 与平均 ITL 几乎相等；开推测解码后单轮攒出 1 到 γ+1 词一起吐，分摊到每词的 TPOT 大降，但客户端等下一批回包的间隔变长，高分位 ITL 容易抬升。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "方向别说反",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "TPOT 单位是 ms/token，追求的是更低的 TPOT（等价于更高的单请求输出速率 tokens/s）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "向面试官或业务方汇报收益时，把“降低单请求 TPOT/E2E”和“可能抬高脉冲式 chunk ITL”分开说清，绝不混叫。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "降 TPOT/E2E，但单轮 (τ+γc)·T_p 脉冲成批吐字会抬高 chunk ITL 与 P99",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p03"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：线上压测与面试最易混指标辨析，用 1.16× 实数直观解释 TPOT 降而 ITL 涨。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-adaptive-step-engines",
+      "rank": 7,
+      "domain": "llm-inference-specdec",
+      "recall_target": "说明SGLang和vLLM按并发批大小动态调整草稿步数或关停推测解码的实现思路",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "commit": "43a3f956cb0c9fe9b7b7a042af8d8743176b9dba"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "高并发会推高验证膨胀倍数 τ 导致推测解码倒挂。SGLang 和 vLLM 在引擎层分别怎么按并发动态调草稿步数或关停推测解码？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "SGLang 用 AdaptiveController 按批大小分档带迟滞切换预录 CUDA Graph；vLLM 提供批大小分段步数表与基于硬件代价曲线的跨请求自适应验证。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "SGLang 分档迟滞切换",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "AdaptiveController 按 batch 分档给候选步数（如 B=1 允许 [1,3,5,7]，B=32 缩到 [0,1]，B=64 归 [0] 关停），每轮验完按实测接受长度带迟滞升降步，并原子切换启动时预录好的独立 SpecRuntimeState/CUDA Graph。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "vLLM 两档自适应",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "基础档按 num_speculative_tokens_per_batch_size 分段降 γ；进阶档 enable_adaptive_verification 先实测各形状 CUDA Graph 代价曲线，再按每槽存活概率全局竞价裁剪低置信尾部草稿。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "高并发降级不必靠运维手工重启改参数，但切换步数须提前录好对应 CUDA Graph 或走定长预算，避免卡顿主循环。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "SGLang 分档迟滞切预录 Graph；vLLM 批分段表 + 代价曲线自适应裁剪",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p04"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把高并发理论拐点落回 SGLang 与 vLLM 真实源码控制机制。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-greedy-draft-onehot-lossless",
+      "rank": 8,
+      "domain": "llm-inference-specdec",
+      "recall_target": "判定贪心草稿对接随机采样目标模型时破坏与保持无损的条件",
+      "assessment": "discrimination",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "目标模型保持 T=1 随机采样，草稿阶段改用贪心解码（T=0）只输出最高分词 x*。验证侧怎样做会破坏严格无损，怎样对齐依然严格无损？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "验证侧若仍拿贪心前的旧软分布 q 套公式就会破坏无损；只要验证侧同步把 q 改成真实 one-hot（q(x*)=1），套回原规则依然严格无损。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "分布错位破无损",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "草稿改成贪心后，实际提议分布已是 100%/0% 的 one-hot；拿旧软分布算 min(1, p/q) 和残差 p′ 根本对齐不了真实提议概率。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "同步 one-hot 保无损",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "把 q(x*)=1、其余 q=0 代回原规则：以概率 p(x*) 接受 x*，以 1−p(x*) 拒绝并把 x* 归零后重归一化 p 补采，严格还原 p(x)——这也是 N-gram 和贪心 MTP 保无损的原理。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "贪心草稿配随机目标在高熵创意写作下虽然无损，但接受率退化成 β = p(x*)，可能偏低。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "沿用旧软分布 q 错位破无损；同步改真实 one-hot（以 p(x*) 接受、归零重归一化补采）严格无损",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p06"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：真机最常踩的采样/验证分布错位坑，同时打通 N-gram 与贪心 MTP 的无损原理。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-reject-cut-bonus-limit",
+      "rank": 9,
+      "domain": "llm-inference-specdec",
+      "recall_target": "解释贪心验证首次拒绝后不能留后位词以及漏喂末位草稿的交付上限",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "贪心推测解码中，起点词 x₀ 后接草稿 [x₁, x₂, x₃]：① 若目标拒绝了 x₁，但位置 2 的 x₂ 碰巧等于目标前向算出的 argmax p₂，能留下 x₂ 吗？② 若只把 [x₀, x₁, x₂] 喂进目标模型、不喂 x₃，全过最多交几词？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "① 不能留 x₂，首次拒绝后必须全部截断；② 只喂 3 个位置全过时最多交付 3 词，拿不到第 4 枚奖励词。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "条件依赖截断",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "目标算出的分布 p₂ 是把被拒的 x₁ 当上文算出来的，一旦位置 1 改成正确词 y₁，x₂ 依赖的前提已失效，必须截断作废。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "奖励词来源",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "第 4 枚奖励词来自位置 x₃ 过目标前向产出的 p₄；不把 x₃ 喂进目标模型就看不到 x₃，只能验证完 x₁、x₂、x₃ 最多交付 3 词。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "想拿到全通过时的额外第 γ+1 枚奖励词，目标模型输入必须是包含末位草稿在内的 γ+1 个位置。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "前位被拒后位必截断；不喂 x_γ 拿不到 p_{γ+1} 奖励词，全过最多交 γ 词",
+        "来源": "W4a-U4 回忆地图 · W4a 验收记录"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：夯实并行验证输入长度 γ+1 与拒绝截断规则的底层因果。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-shrink-vs-disable",
+      "rank": 10,
+      "domain": "llm-inference-specdec",
+      "recall_target": "区分高并发拐点过渡区调小gamma与算力饱和区直接关停推测解码的策略",
+      "assessment": "discrimination",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "晚高峰并发冲高、实测验证膨胀倍数 τ 冲破临界值导致吞吐倒挂（如 α=0.70、γ=3、c=0.05 时实测 τ=3.0 > 2.383）。什么时候该调小 γ，什么时候必须彻底关闭推测解码？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "还在拐点过渡区时调小 γ 可把总验证 token 压回拐点；一旦批大小 B 本身已经算力饱和（τ ≈ γ+1），连 γ=1 也跌破 1×，必须直接关掉。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "过渡区缩 γ",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "若 B 尚在算力拐点附近，把 γ 从 3 或 4 降到 1 可把每步总 token 数 B(γ+1) 压回访存受限区，重新把 τ 拉低换回正收益。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "饱和区必关停",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "若 B 本身已经吃满算力，验证耗时近似随 γ+1 线性膨胀（τ ≈ γ+1）；此时就算缩到 γ=1，加速比也只有 (1+0.70)/(2+0.05) ≈ 0.83× < 1，必须切 γ=0 关闭。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "在线降级策略别只停在“把 γ 调成 1”——算力饱和批大小下，γ=0 关停才是唯一不亏的档位。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "拐点过渡区缩 γ 压回拐点；批大小算力饱和（τ ≈ γ+1）连 γ=1 都亏，直接关停",
+        "来源": "W4a-U4 回忆地图 · 学习记录 p04"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把高并发降级决策从“定性调小”落到“过渡区缩 γ vs 饱和区关停”两档。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-corr-resample-from-p",
+      "rank": 11,
+      "domain": "llm-inference-specdec",
+      "recall_target": "纠正拒绝后从原始p重采时的总拒绝记号与偏高偏低精确分界q/p与beta",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "随机采样下，若拒绝草稿后偷懒直接从目标原始分布 p(x) 重新采样（总接受率 β = ∑min(p,q)），全词表里哪些词的最终输出概率会比 p(x) 偏高、哪些偏低？补采项乘的是哪个概率？",
+        "场景": "对比严格残差补采与偷懒从原始分布 p(x) 补采的输出概率偏差。",
+        "正确": "补采项乘的是整步总拒绝概率 1−β（非单个词被拒），精确分界是 q(x)/p(x) > β 偏高、q(x)/p(x) < β 偏低——连轻微低估词都会被推高。",
+        "错误": "原本草稿模型中相对目标模型概率偏高的token会偏高，概率偏低的token会偏低。因为此时就变成P(输出=weights) = P(直接接收weights) + P(拒绝weights)*p(weights) = 0.1 + 0.4*0.1=0.14",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "算出原例 weights（p=0.10, 1−β=0.40）升到 0.14 > 0.10 是对的，错在把总拒绝率 1−β 写成单个词被拒概率，并把偏高分界误判成 q(x) > p(x)。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "乘整步总拒绝",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "词表里任何高估词被拒都会进入同一个重采环节，所以补采项必乘整步总拒绝率 1−β。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "精确分界 q/p ≷ β",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "对 q≤p 的词，输出概率变成 q(x)+(1−β)p(x)，它大于 p(x) 等价于 q(x)/p(x) > β；因此只要 β < q/p < 1，连轻微低估词都会被推高，亏空全压在严重低估词身上。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "正因为原始 p 没把高估区归零，被拒的高估词才会在补采里“复活”再抽一遍。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u4-log"
+      ],
+      "content_summary": "A理由：纠正真实推导里的记号与分界盲区，把从 p 重采的反例推到通用严格结论。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-corr-tail-expectation",
+      "rank": 12,
+      "domain": "llm-inference-specdec",
+      "recall_target": "纠正将期望交付词数公式中的尾概率误认成互斥点概率的错误",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "推测解码里每轮期望交付词数写为 E[L] = 1 + α + α² + … + α^γ。为什么这里不是按离散随机变量教科书定义写成 1·1 + 2·α + 3·α² + … + (γ+1)·α^γ？",
+        "场景": "单步接受率近似独立同分布为 α，每轮交付词数 L 取值 1 到 γ+1。",
+        "正确": "1, α, α², …, α^γ 是“至少交付 k 词”的尾概率 P(L ≥ k) 而非互斥的 P(L = k)；按非负整数尾概率期望公式直接求和即得 E[L]，与教科书定义用 α^(k−1)(1−α) 错位相消完全等价。",
+        "错误": "我记得数学期望对于离散随机变量的公式是值乘以其对应概率的求和。为什么计算每轮交付词数期望这里不是 E[L]=1 * 1 + 2 * a+ 3 * a^2 + ......",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "错把“至少交付 k 词”的累积尾概率 P(L ≥ k)，当成了互斥的“恰好交付 k 词”概率 P(L = k)。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "快速自检",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "α=0.5、γ=2 时，1 + 0.5 + 0.25 = 1.75 > 1，明显不是一组互斥概率分布。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "两条路完全等价",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "真正的互斥分布是 P(L=k)=α^(k−1)(1−α)（末项 P(L=γ+1)=α^γ），代入 ∑k·P(L=k) 错位相消后，正好化简成尾概率期望公式 ∑P(L≥m) = 1 + α + … + α^γ。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "拆成 γ+1 个 0/1 指示变量 L = I₁ + … + I_{γ+1} 按线性性求和，一步就能记住为什么没有乘系数 k。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u4-log"
+      ],
+      "content_summary": "A理由：纠正真实出现的期望公式卡壳，面试手推 E[L] 时不再把尾概率和点概率搞混。",
+      "depends_on": []
+    },
+    {
+      "key": "u4-oral-synthesis",
+      "rank": 13,
+      "domain": "llm-inference-specdec",
+      "recall_target": "向面试官60到90秒串讲推测解码加速机理随机无损证明与变慢边界",
+      "assessment": "oral",
+      "layer": "oral",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 3,
+      "template_id": "oral",
+      "fields": {
+        "问题": "向面试官用 60–90 秒讲清：推测解码为什么能加速大模型推理？非贪心随机采样下怎样做到严格无损？什么情况下开启它反而会变慢，以及它真正降的是哪个延迟指标？",
+        "参考回答": "自回归 decode 访存受限、算力闲置。推测解码用轻草稿串行猜 γ 词，连同起点词 x₀ 共 γ+1 位置喂给目标模型做一次微型 prefill 并全位过 lm_head 一次验收；首次拒绝即截断并同步回退目标与草稿 KV，末尾必交 1 枚新词作下轮起点。随机采样靠削峰填谷严格无损：以 min(1, p/q) 接受，总拒绝率 1−β 落入残差分布 norm(max(0, p−q)) 补采；高估词在残差归零，两路相加精确还原目标分布 p。加速比为 E[L]/(τ+γc)。两类情况反而变慢：一是低 α 或重草稿让等比递减收益打不过线性草稿成本 γc；二是高并发把总验证 token 推过 Roofline 拐点，加上 GQA 长上下文和 lm_head 双向读写提前推高 τ 造成吞吐倒挂。它真正压低的是平均每词耗时 TPOT 和整条延迟 E2E；因为单轮耗时拉长到 (τ+γc)·T_p 并成批吐字，脉冲式相邻回包间隔 ITL 反而可能略涨。",
+        "评分锚点": [
+          "decode 访存受限 + γ+1 微型 prefill 全位 lm_head 并行验稿、拒绝截断与双侧 KV 回退",
+          "min(1, p/q) 接受 + norm(max(0, p−q)) 残差补采的削峰填谷严格无损",
+          "加速比 E[L]/(τ+γc) 及两类变慢边界（低 α/高 c 与高并发/GQA/lm_head 推高 τ）",
+          "明确降低 TPOT 与 E2E，而非降低脉冲式回包间隔 ITL"
+        ],
+        "来源": "W4a-U4 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u4-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把 W4a-U4 五集主线串成 60–90 秒面试口述稿。",
+      "depends_on": [
+        "u4-ep1-micro-prefill-kv",
+        "u4-ep2-rejection-lossless",
+        "u4-ep3-speedup-optimal-gamma",
+        "u4-ep4-roofline-tau-amplifiers",
+        "u4-ep5-tpot-vs-itl"
+      ]
+    }
+  ]
+}

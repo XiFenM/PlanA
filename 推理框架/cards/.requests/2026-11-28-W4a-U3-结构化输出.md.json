@@ -1,0 +1,789 @@
+{
+  "schema": "memo-cards.request/v1",
+  "output_collection": "inference-cards",
+  "target": "推理框架/cards/2026-11-28-W4a-U3-结构化输出.md",
+  "selection": "complete",
+  "sources": [
+    {
+      "id": "w4a-u3-log",
+      "collection": "inference-study-logs",
+      "path": "推理框架/log/2026-11-28-W4a-U3-结构化输出.md",
+      "sha256": "3e9475027dc35da35d1824989fb0e6ed5e5bb6f95434aaac2242250c3e46108e",
+      "summary": "W4a 单元三结构化学习记录：XGrammar 编译缓存、bitmask 掩码、future_map overlap 与非 NV 移植诊断。"
+    },
+    {
+      "id": "w4a-map",
+      "collection": "review-maps",
+      "path": "计划/复习地图/W4a-SGLang与推测解码.md",
+      "sha256": "7bee61fa421a070560eb9f40bf95773b264e616975e766c6b49e574ee6994a80",
+      "summary": "W4a 一页折叠回忆地图（U3 骨架）。"
+    }
+  ],
+  "cards": [
+    {
+      "key": "u3-map-overview",
+      "rank": 1,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "用五步主线串起SGLang加XGrammar编译缓存位图拦截overlap与变慢边界",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【语法拦截 · 总览】一条带 JSON Schema 的请求进入 SGLang 0.5 + XGrammar，怎样复用规则、在采样前拦住非法词、推进状态并干净收尾、把语法开销藏进 GPU 前向，又会在哪些边界变慢？按主线串出五个关键环节的核心机制。",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只读规则缓存共享、每请求独立状态机；锁页全 1 位图非阻塞上卡原地置 −∞；采完回传推进并在 } 后只放行 EOS；靠显存 future_map 接棒把 CPU 填表藏进 GPU 前向；冷 Schema 伤 TTFT，小模型高并发复杂嵌套让 CPU 填表反超前向露空泡。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "缓存与隔离",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "按 `(\"json\", key_string)` 查只读 `CompiledGrammar`，命中后 `copy()` 拿私有 `GrammarMatcher`；未命中进后台线程池与 `grammar_queue` 冷编译。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "位图拦截",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "锁页内存初值全 `-1` 保普通请求全放行，只填受约束行后非阻塞 H2D，Triton 将 0 位 logits 原地写 −∞。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "推进与收尾",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "采完回传 token 调 `accept_token()`；吐完合法 `}` 后位图只留 EOS 为 1 逼停。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "overlap 与边界",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "`future_map` 让第 t 步 GPU 前向抢跑、CPU 趁机推进并填表再 `delay_sample_func`；冷 Schema 伤 TTFT，小模型高并发复杂嵌套让 CPU 填表反超 GPU 前向露空泡。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "冷编译在后台线程池卡 TTFT，热填表在采样主线程卡 ITL，排障千万别把两笔账混为一谈。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "共享规则+私有状态 → 全 1 位图 H2D 置 −∞ → accept/EOS → future_map overlap → 冷编译与小模型高并发边界",
+        "来源": "W4a-U3 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：W4a-U3 第 0 张总览地图卡，一屏拉起结构化输出全链骨架。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-ep1-cache-and-matcher",
+      "rank": 2,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "解释SGLang如何通过共享CompiledGrammar与copy私有GrammarMatcher隔离请求状态",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【语法拦截 1/5】SGLang 0.5 里请求 A 已经写到 JSON 的一半，新请求 B 带着一字不差的同一份 JSON Schema 进来。B 为什么能跳过编译、又绝不会接着 A 的进度吐字？如果另一条请求缩进空格不同，执行路径有何变化？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只读语法表 `CompiledGrammar` 按字符串键共享，单条请求的匹配进度经 `copy()` 拆成私有 `GrammarMatcher`；字符串只要有差异就缓存未命中，退回后台线程池冷编译。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "共享与私有",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "缓存里只存不可变的规则表 `CompiledGrammar`；命中后每条请求调用 `copy()` 创建自己的 `GrammarMatcher`，独立维护自动机当前位置、括号栈和 `accepted_tokens` 历史。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "精确键未命中",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "缓存键是原始字符串 `(\"json\", key_string)`；哪怕语义等价、只是空格或键序变了，也会未命中，提交后台线程池返回 Future 并挂进 `grammar_queue` 异步轮询。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "语法对象就绪入批后，批次里常混着不带约束的普通请求，位图缓冲区为什么必须初始化成全 `-1`？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "动态 `enum` 每次改变约束语义，就算服务端规范化格式也救不回命中，还会不断撑大无淘汰上限的 `self.cache`。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "共享只读 CompiledGrammar + copy 私有 GrammarMatcher；键按原串匹配，未命中进 grammar_queue",
+        "来源": "W4a-U3 回忆地图 · 学习记录 p01,p04"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：结构化输出高频面试题，厘清共享只读表、私有状态机与字符串精确缓存键。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-ep2-bitmask-init-neg1",
+      "rank": 3,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "解释混合批次中锁页位图缓冲区必须初始化为全-1而非0的原因",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【语法拦截 2/5】SGLang 0.5 同一批次里混着受 JSON 约束的请求 A 和不带任何约束的普通请求 C（`grammar=None`）。如果有人把位图缓冲区初值从 `-1` 改成 `0`，这一步采样前请求 C 的 logits 会发生什么？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "请求 C 的整行 logits 会被全部掩码成 −∞，采样直接崩掉。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "位图含义",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "在 `int32` 打包位图里，`-1`（二进制全 1）代表默认所有词全部合法放行，`0` 代表禁止采样。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "跳过非约束行",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "填表循环为了省 CPU 开销，只遍历带 grammar 的受约束行，直接跳过 `grammar=None` 的请求 C；若初值是 `0`，C 整行保持全 0，上卡后 Triton kernel 会把每个 0 位对应的 logit 原地写成 −∞。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "合法位图拦住非法词、模型采出真实 token 之后，引擎怎么推进语法并在写完 `}` 时收尾？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "锁页内存 `pin_memory=True` 也不能省：去掉它会让非阻塞 H2D 静默退化成同步阻塞拷贝，卡住 CPU 调度。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "初值 -1 即全 1 默认放行；改 0 会让被跳过的普通请求全行置 −∞",
+        "来源": "W4a-U3 回忆地图 · 学习记录 p01,p06"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：经典反事实机制题，一眼验出是否真懂混合批次位图跳过逻辑与锁页异步拷贝。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-ep3-eos-and-accept",
+      "rank": 4,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "说明采样后accept_token推进与吐完右花括号后强制只放行EOS的收尾机制",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【语法拦截 3/5】SGLang 0.5 + XGrammar 在某步完成了掩码和采样，拿到本步生成的 token ID 后，怎样推进该请求的语法状态并在 JSON 吐完 `}` 时保证干净收尾？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "把采出的真实 token ID 回传 CPU 调 `accept_token()` 推进自动机；吐完 `}` 抵达终态后，下一步位图只把 EOS 置 1、其余全清 0。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "状态推进",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "每步采样结束后，CPU 用真实落地的 `next_token_id` 调用 `GrammarMatcher.accept_token()` 步进自动机并记入历史（供需要时回退）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "强制收尾",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "一旦合法 `}` 被接受、语法进入终止态，下一轮填表会在位图里屏蔽所有普通词、只给模型对应的 `stop_token_ids`（EOS）留 1，强制模型立刻停机。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "既然 `accept_token()` 必须等 CPU 拿到上一步真实 token，第 t 步的 GPU 前向岂不是得停下来干等？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "初始化 `TokenizerInfo` 时 `stop_token_ids` 和 `vocab_size` 必须与模型严格对齐，否则不是 `}` 后收不住口，就是 `accept_token()` 抛 `ValueError`。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "回传 token 调 accept_token() 推进；吐完 `}` 下步只给 EOS 留 1 逼停",
+        "来源": "W4a-U3 回忆地图 · 学习记录 p07"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：闭环结构化输出后半段机制，并钉死非 NV 移植时最常踩的收尾对齐坑。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-ep4-future-map-overlap",
+      "rank": 5,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "解释SGLang如何借future_map显存接棒实现GPU前向与CPU语法填表overlap",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【语法拦截 4/5】开启 overlap 调度时，第 t−1 步采出的 token 还没拷回 CPU 内存，SGLang 0.5 怎么就能先发射第 t 步的 GPU 前向，不违反数据依赖？这为结构化输出省出了哪段窗口？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "靠常驻显存的 `future_map` 在同一条 FIFO GPU 流里显存内接棒，让第 t 步前向先跑起来；CPU 趁这段 GPU 前向窗口异步完成上一步推进和本步位图准备。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "显存接棒",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "第 t−1 步采完直接写入显存缓冲区 `future_map.output_tokens_buf`；第 t 步 CPU 往同一条 `forward_stream` 顺序排入 `resolve_forward_inputs()`（显存原位取回 token）和 `forward`，GPU 严格先写后读、零 CPU 同步。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "切开前向与采样",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "因为 `accept_token()` 和填位图都在 CPU 上，必须等第 t−1 步 D2H 落地才能跑，SGLang 把第 t 步拆成“前向先发 + `delay_sample_func` 延迟采样”，把 CPU 语法活完全重叠进 GPU 前向耗时里。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "既然开了缓存和 overlap，在线上什么场景下结构化输出还是会把延迟拖慢？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "千万别为了偷懒把 GPU logits 拷回 CPU 做掩码再拷回——那会让 CPU 必须等前向和 D2H 全完才开工，彻底摧毁 overlap。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "同条 FIFO 流上 future_map 显存接棒抢跑前向；CPU 趁机推进+填表，再 delay_sample_func 补采",
+        "来源": "W4a-U3 回忆地图 · 学习记录 p02"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：本单元最硬核的异步调度转折点，直接回答面试官“开了语法约束为何吞吐不崩”。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-ep5-two-slowdown-bounds",
+      "rank": 6,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "区分冷Schema缓存失效与小模型高并发复杂嵌套两类变慢边界及处置",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【语法拦截 5/5】SGLang 0.5 + XGrammar 已经开启缓存和 overlap，但线上仍出现延迟告警：一类是 TTFT 慢上百毫秒且线程池 CPU 打满，另一类是小模型（前向 1–2 ms）高并发时 GPU 前向间露出空泡。根因和应对分别是什么？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "前者是冷 Schema 致缓存未命中卡在后台编译（伤 TTFT），后者是几百条复杂请求 CPU 串行填表反超小模型 GPU 前向窗口（伤 ITL/吞吐）；分别靠规范化 Schema（动态 enum 难救）和控单批受约束并发/简化嵌套缓解。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "冷编译分两类",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "无序字典序列化带来的空白/键序差异，靠服务端查缓存前规范化就能收拢键救回 TTFT；每次塞不同商品 ID 的动态 `enum` 改变了语义，规范化也救不回，且会撑大无淘汰上限的 `self.cache`。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "小模型高并发空泡",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "`update_regex_vocab_mask()` 在 CPU 上逐条串行处理几百条复杂嵌套请求时，总耗时超过小模型 1–2 ms 的 GPU 并行前向窗口，延迟采样被迫干等，需限制单批受约束并发数或简化嵌套。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "XGrammar 常规热路径填表仅亚毫秒级，只有“高并发 × 复杂嵌套 × 小模型极短前向”叠加时才会突破 overlap 掩盖窗口。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "冷 Schema 卡后台编译伤 TTFT（格式能归一化，动态 enum 救不回）；小模型高并发 CPU 串行填表超前向窗口露空泡",
+        "来源": "W4a-U3 回忆地图 · 学习记录 p04-p05"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：直接命中面试追问“什么情况下结构化输出会变慢、怎么排查与治理”。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-corr-title-cold-compile",
+      "rank": 7,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "纠正把动态Schema title导致的缓存失效冷编译误归因成热路径填位图开销",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "线上 SGLang 0.5 + XGrammar 服务每条请求 TTFT 慢上百毫秒、后台线程池 CPU 持续打满，排查发现客户端把每条请求唯一的 request_id 写进了 JSON Schema 顶层的 \"title\" 字段。根因在哪里？",
+        "场景": "真正约束的 JSON 字段结构完全相同，只有顶层 `\"title\"` 每条请求不同。",
+        "正确": "缓存键 `(\"json\", key_string)` 命中率归零，每条请求都被扔进后台线程池冷编译并卡在 `grammar_queue`。",
+        "错误": "相当于固定了这个key的value的字符token。在update_regex_vocab_mask时，生成bitmask时，要将十几万个词的1都改成0，只留固定的那一个词的1，这对cpu的工作压力就很大了。",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "错把后台线程池的冷编译缓存失效，误归因成了运行时热路径填位图。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "title 不约束输出",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "JSON Schema 顶层的 `\"title\"` 只是描述元信息，不会把输出值写死成 `request_id`。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "真凶是缓存归零",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "SGLang 按原始字符串精确查缓存，带唯一 `request_id` 让命中率直接归零，每条请求都触发百毫秒级冷编译；热路径填表跑在采样主线程（影响 ITL）且仅亚毫秒级。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "排查改法：客户端去掉动态 `request_id`，或在服务端查缓存前剥离无关元信息并规范化 Schema。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u3-log"
+      ],
+      "content_summary": "A理由：纠正真实犯过的冷/热路径归因错位，防止线上把 TTFT 编译瓶颈查错方向。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-corr-logits-roundtrip-64x",
+      "rank": 8,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "纠正把token bitmask相对FP32 logits的压缩比误估为1/4而非1/32与往返64倍",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "evergreen"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "把结构化输出移植到非 NV 加速器时，若省去设备端掩码 kernel，改成把 FP32 logits 拷回 CPU 做完掩码再拷回加速器采样，相对原生单向 H2D 传 bitmask，PCIe 传输量会放大多少倍？",
+        "场景": "SGLang 0.5 + XGrammar 使用 int32 打包位图做词表掩码，logits 为 FP32，词表大小为 32 的整数倍。",
+        "正确": "位图相对 FP32 logits 是 1/32，logits 一来一回（D2H + H2D）会把传输量放大到单向位图的约 64 倍。",
+        "错误": "bitmask大小比logits小得多，大概是四分之一。",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "“位图远小于 logits”方向对了，但数量级错把 int32 打包位图估成 1/4，且漏算了往返两趟——1 个 int32 装着 32 个词的 bit 标志，单向仅 1/32，往返放大约 64 倍。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "精确账本",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "1 个 FP32 logit 占 32 bit，bitmask 每个词只占 1 bit，单向体积比就是 32:1（位图仅 1/32）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "双程放大",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "把 logits 拷回 CPU 掩码再拷回加速器要走 D2H + H2D 两趟，总流量相对单向 H2D 位图放大约 64 倍，而且彻底打断 overlap。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "估算位图开销永远按 `1 bit / token` 对 `32 bit / FP32 logit` 算，再乘往返趟数。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u3-log"
+      ],
+      "content_summary": "A理由：纠正真实估算数量级偏差（4 倍 vs 64 倍），面试算带宽账时一击命中。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-porting-eos-diagnose",
+      "rank": 9,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "沿TokenizerInfo初始化位图上卡与回传ID三段排查非NV移植收尾异常",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "把 SGLang 0.5 + XGrammar 移植到自研加速器后，业务 JSON Schema 无误，但模型吐完完整 JSON 的 } 却收不住口，或在最后一步报 Grammar accept_token failed。除了查收尾 bitmask，最上游必须核对哪两处，分别对应什么故障？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "按“初始化对齐 → 位图上卡 → 回传 token ID”三段排查：最上游先核对初始化 TokenizerInfo 传入的 stop_token_ids 与 vocab_size，再核对收尾 bitmask 拷贝与回传 accept_token() 的 next_token_id。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "stop_token_ids 错配",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "若初始化 TokenizerInfo 传错 stop_token_ids，吐完 } 后语法器放行的就不是模型真实停机符，会一路收不住口直到 max_tokens。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "vocab_size 或回传错位",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "vocab_size 与模型词表不对齐，或掩码拷贝、回传给 accept_token() 的 next_token_id 错位，会让采样吐出语法器眼里的非法 ID，直接抛出 Grammar accept_token failed（ValueError）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "移植收尾异常别只盯末步 bitmask 填表——上游 TokenizerInfo 参数一旦错配，收尾位图从源头就会放错词。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "查上游 TokenizerInfo（stop_token_ids / vocab_size）→ 查收尾 bitmask 上卡 → 查回传 next_token_id",
+        "来源": "W4a-U3 回忆地图 · 学习记录 p07"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：补齐非 NV 加速器移植时双症状收尾异常的上游到下游三段排查链。",
+      "depends_on": []
+    },
+    {
+      "key": "u3-oral-synthesis",
+      "rank": 10,
+      "domain": "llm-inference-structured-output",
+      "recall_target": "向面试官60到90秒串讲SGLang加XGrammar全链路overlap与两个变慢边界",
+      "assessment": "oral",
+      "layer": "oral",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 3,
+      "template_id": "oral",
+      "fields": {
+        "问题": "向面试官用 60–90 秒讲清：SGLang 用 XGrammar 做结构化输出时，一条带 JSON Schema 的请求从进入到干净收尾怎么跑？为什么开启后吞吐不会崩，又在什么场景下会变慢？",
+        "参考回答": "带 JSON Schema 的请求进来，SGLang 先按原串查 CompiledGrammar 缓存：命中跳过编译，经 copy() 拿私有 GrammarMatcher 隔离进度；未命中丢进后台线程池和 grammar_queue 编译。入批后把锁页位图初始化为全 -1 让普通请求默认放行，CPU 只填受约束行再异步拷上 GPU，由 Triton 把 0 位对应的 logits 原地写成 −∞ 后采样。采完回传 token 调 accept_token() 推进；吐完 } 后下步只给 EOS 留 1 逼模型收尾。吞吐不崩靠 XGrammar 亚毫秒热填表和 future_map 显存接棒：同条流先跑 GPU 前向，CPU 趁机推进并填表，再经 delay_sample_func 补采。变慢落两处：冷 Schema（未规范化格式或动态 enum）伤 TTFT；小模型高并发叠复杂嵌套让 CPU 串行填表反超 GPU 前向露空泡。",
+        "评分锚点": [
+          "共享只读 CompiledGrammar + copy 私有 GrammarMatcher，未命中进后台线程池",
+          "锁页全 -1 位图跳过普通请求、非阻塞 H2D 与设备端原地写 −∞",
+          "accept_token() 推进状态，吐完 `}` 只放行 EOS 干净收尾",
+          "future_map 显存接棒实现 GPU 前向与 CPU 填表 overlap，以及冷 Schema 与小模型高并发两类变慢边界"
+        ],
+        "来源": "W4a-U3 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u3-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把 W4a-U3 五集主线串成 60–90 秒面试口述稿。",
+      "depends_on": [
+        "u3-ep1-cache-and-matcher",
+        "u3-ep2-bitmask-init-neg1",
+        "u3-ep3-eos-and-accept",
+        "u3-ep4-future-map-overlap",
+        "u3-ep5-two-slowdown-bounds"
+      ]
+    }
+  ]
+}

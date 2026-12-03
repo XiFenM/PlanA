@@ -1,0 +1,707 @@
+{
+  "schema": "memo-cards.request/v1",
+  "output_collection": "inference-cards",
+  "target": "推理框架/cards/2026-11-25-W4a-U2-SGLang调度与组批.md",
+  "selection": "complete",
+  "sources": [
+    {
+      "id": "w4a-u2-log",
+      "collection": "inference-study-logs",
+      "path": "推理框架/log/2026-11-25-W4a-U2-SGLang调度与组批.md",
+      "sha256": "3d10f2fab6fbad97d20bb61f0f8502b3a45a184faa060c425603280d08332dbe",
+      "summary": "W4a 单元二结构化学习记录：名额准入、分块续算、混合组批输出归属及与 vLLM 同预算对照。"
+    },
+    {
+      "id": "w4a-map",
+      "collection": "review-maps",
+      "path": "计划/复习地图/W4a-SGLang与推测解码.md",
+      "sha256": "7bee61fa421a070560eb9f40bf95773b264e616975e766c6b49e574ee6994a80",
+      "summary": "W4a 一页折叠回忆地图（U2 骨架）。"
+    }
+  ],
+  "cards": [
+    {
+      "key": "u2-map-overview",
+      "rank": 1,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "用五步主线串起SGLang名额准入分块续算混合批次与vLLM对照",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【调度排班 · 总览】旧请求 A 正在 decode，新长提示词 B 刚入等待队列。SGLang 0.5 每一轮怎样过名额准入、安排选批与分块续算、核对混合批次输出，以及同预算下和 vLLM 拉开什么差异？按主线串出五个关键环节的核心规则。",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "先看活跃名额与余量准入，再选本轮前向批次；首块按页向下取整、续算按剩余与额度取小；输出数看轮末跨过末块的请求，同预算下 SGLang 与 vLLM 会拉开首字与出词节奏。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "准入先于选批",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "运行中请求的名额跨轮保留；无空名额且无抢占时，新请求进不了批。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "先 prefill 后并批",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "获准新请求先走 prefill 批次，读完最后一块且仍需生成时才并入运行批次。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "首块对齐续算取小",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "首次切块按页（如 16）向下取整，后续续算直接取剩余输入与可用额度之小者。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "混合输出与对照",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "混合批次（MIXED）输出数 = decode 请求数 + 本轮读完末块的 prefill 数；同 token 预算（如 512）对比要同时测 B 的 TTFT 与 A 的 ITL。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把每轮“重新选批”当成“把已运行请求的名额抽出来重分”。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "名额准入 → 先 prefill 再并批 → 首块页对齐/续算取小 → 看轮末输出 → 测 TTFT/ITL",
+        "来源": "W4a-U2 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：W4a-U2 第 0 张总览地图卡，一屏拉起 SGLang 一步调度骨架。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-ep1-admission-vs-schedule",
+      "rank": 2,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "区分活跃名额跨轮保留与每轮重新选批对新请求准入的影响",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【调度排班 1/4】SGLang 0.5 普通单卡（关闭混合组批与抢占、无待续分块且 KV 充足）上，A 正在 decode，新请求 B 刚入队且前缀能命中缓存。并发名额上限为 1 且 A 未退出时，本轮 GPU 跑谁？如果把名额上限改成 2，局面怎么变？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "上限为 1 时只有 A 跑 decode，B 进不了批；上限改成 2 且有空名额时，B 获准凑出 prefill 批次优先上 GPU，A 保留名额但本轮留在 running_batch 暂歇。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "名额跨轮保留",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "调度器每轮重算可接纳余量并重选送上 GPU 的批次，但已在运行的请求名额跨轮保留，不会在未退出时被新请求顶掉。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "prefill 优先暂歇",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "关闭混合组批下按 prefill 优先：上限为 2 时 B 拿到空名额组成 prefill 批先算，A 仍持有名额等下一轮继续 decode；若原本 A、C 各占 1 额，须先核对 C 已真正退出并释出名额。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "B 好不容易拿到名额获准入批了，它要走哪几步批次流转才进入 running batch？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "前缀命中只能减少待算 token 数，不能替新请求绕过并发名额准入门槛；若开启混合组批，上限为 2 时 A 与 B 才可能拼进同一 MIXED 批。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "活跃名额跨轮保留；无空额不准入，有空额 B 先算、A 保名额可暂歇",
+        "来源": "W4a-U2 回忆地图 · 学习记录 p01-p02,p04"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：面试常考连续批处理里的准入与选批分层，防止把“重新选批”误解成“顶掉旧请求名额”。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-ep2-prefill-then-running",
+      "rank": 3,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "理清普通单卡下新请求先走prefill批次再并入running batch的流转路径",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 4,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【调度排班 2/4】普通单卡 SGLang 0.5 里，新请求 B 从等待队列获准后，要经过怎样的批次流转才进入 running batch？等待队列里的 FCFS 到底在排谁的先后？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "获准后先作为 prefill 批次执行，读完最后一块提示词且仍需继续生成，后续才并入 running batch；FCFS 只排等待队列里新到等待者的先后，不管运行中批次。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "两段流转",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "等待队列 → 获准进入 prefill 批次算提示词 → 算完末块仍有输出要生成 → 在后续选批时并入 running batch 做 decode。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "FCFS 可替换",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "FCFS 比较的是等待队列里新请求之间的先后顺序，显式优先级或其他等待队列策略可以改变这一顺序。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "B 的提示词有 1,200 个 token 塞不进一轮，SGLang 第一块和后面几块各切多少？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "别把还没做完 prefill 的新请求当成已经在 running batch 里的成员。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "获准先走 prefill 批 → 读完末块再并入 running batch；FCFS 排等待者",
+        "来源": "W4a-U2 回忆地图 · 学习记录 p03"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：修正直觉流转顺序，厘清 prefill 批次、running batch 与 FCFS 的各自职责。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-ep3-chunk-align-continue",
+      "rank": 4,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "区分SGLang首块按页向下取整与后续续算按剩余和额度取小的推进规律",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【调度排班 3/4】SGLang 0.5 固定每页 16 token、每轮留给长请求 B 的额度为 511 且 KV 足够。B 有 1,200 个待算输入位置，三轮分别算多少个位置？首次切块与后续续算的截断规则有何不同？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "三轮按 496 → 511 → 193 推进：只有首次切块按页大小向下取整，后续续算不必整页对齐。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "首块页对齐",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "第 1 轮把可用额度 511 按每页 16 向下取整，得到 496（剩余 704 位）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "续算取小者",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "第 2、3 轮走续算，直接取“剩余未算输入”和“本轮可用额度”的较小值：第 2 轮取 min(704, 511) = 511，第 3 轮算完最后 193 位。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "下集衔接",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "同样写着 512 token 预算，这套首块按页对齐规则放到和 vLLM 的同台对比里会撞出什么差别？"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "实际计算区间长度与按页扣减预算的数可以不同，别误以为每轮分块都死卡 16 的倍数。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "首块按页向下取整（496）；续算取 min(剩余, 额度)（511 → 193）",
+        "来源": "W4a-U2 回忆地图 · 学习记录 p06"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：吃透 SGLang 分块 prefill 首块与续算的真实切片规则，能现场手推长请求轮次。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-ep4-sglang-vs-vllm-512",
+      "rank": 5,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "对比同512预算下SGLang混合组批与vLLM分块prefill的首字时机与验证指标",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "【调度排班 4/4】同样把单轮 token 预算设为 512，旧请求 A 在 decode，新请求 B 首次获准且还剩 500 个待算输入（页长 16）。为什么 vLLM 0.26 第一轮就能给 B 吐首字，SGLang 0.5 混合组批却差一点？线上怎么验证两套配置？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "两边 A 都占 1 位产 1 枚 decode token；剩下额度里 vLLM 给 B 排满 500 位当轮出首字，SGLang 首块按 16 对齐只排 496 位差 4 位拖到下轮；线上验证须对齐初态与负载，在客户端同测 B 的 TTFT 和 A 的 ITL。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "排班差因",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "A 占 1 位后剩余 511 位额度；SGLang 首次切块向下按 16 取整落到 496 < 500，B 首轮读不完提示词；vLLM 分块 prefill 不做这次向下截断，直接排完 500 位并当轮交付首 token。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "客户端实测",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "对比真机体验时，对齐两端的缓存初态和到达负载，在客户端分别量新请求 B 的首字延迟（TTFT）和旧请求 A 的出词间隔（ITL）。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "配置同写 512，首轮能不能吐首字仍看块对齐与组批；首轮少拖一轮仍须靠客户端实测 TTFT/ITL 验证端到端收益。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "A 占 1 位；SGLang 首块齐页排 496 差 4 位，vLLM 排满 500 首轮出字；比 B 的 TTFT 与 A 的 ITL",
+        "来源": "W4a-U2 回忆地图 · 学习记录 p07"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：经典同负载框架对比面试题，一针见血解释参数相同但 TTFT 不同的底层原因。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-mixed-output-ownership",
+      "rank": 6,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "按本轮参与decode数与末块完成状态核对MIXED批次的净输出归属",
+      "assessment": "mechanism",
+      "layer": "atomic",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "technical-qa",
+      "fields": {
+        "问题": "SGLang 0.5 一条 MIXED 混合批次日志报“本轮合计输出 2 枚 token”。已知旧请求 A 本轮在做 decode、新请求 B 在分块 prefill（提示词共 800 位），旧请求 D 上一轮也在生成，无其他请求。如何核对这 2 枚归谁，什么情况下能判定日志有矛盾？",
+        "答案": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "本轮净输出数 = 实际参与 decode 的请求数 + 本轮读完最后一块提示词的 prefill 请求数，两头逐一核对即可查出矛盾。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "查 decode 集合",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "先查 `decoding_reqs` 确认 A、D 是否都进了本轮 decode（若 A、D 都在，光 decode 就占 2 枚）。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "查 prefill 末块",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "再看 B 本轮算到的位置——若 B 本轮正好算到第 800 位（提示词末尾），B 输出长度从 0 变 1，加上 A、D 各 1，全批应有 3 枚，日志写 2 枚即与逐请求记录矛盾。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只看 B 轮前输出长度为 0 判不出轮末输出，必须核对 B 本轮是否跨过提示词末尾。"
+                }
+              ]
+            }
+          ]
+        },
+        "锚点": "MIXED 总输出 = 本轮 decode 数 + 本轮读完提示词末块的 prefill 数",
+        "来源": "W4a-U2 回忆地图 · 学习记录 p05"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "A理由：训练读日志与排障对账能力，一眼识别混合批次的真实输出归属。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-corr-admission-jump",
+      "rank": 7,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "纠正跳过名额准入直接按prefill优先推断新请求立刻出首字的错误",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "SGLang 0.5 单卡并发名额上限为 1，旧请求 A 已占唯一名额且刚完成上一轮前向尚未退出，新请求 B 已入队且前缀可命中。无抢占、无待续分块时，本轮前向会产生谁的输出？",
+        "场景": "时点在 B 已入队、本轮刚开始调度，A 仍持有唯一活跃名额。",
+        "正确": "B 无法通过准入，本轮由 A 做 decode 并产生唯一输出。",
+        "错误": "那此次前向将会生成B的首token",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "错在跳过并发名额准入，直接按 prefill 优先把还在等待队列里的 B 当成已获准请求。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "名额没空",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "A 跑完上一轮前向只是算完一步，只要还没退出就继续占着这唯一名额。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "准入在前",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只有先过准入拿到名额，才轮得到 prefill 优先去抢本轮 GPU 批次；无抢占时 B 只能留在等待队列，由 A 继续 decode。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "排查调度顺序永远先查“有没有空名额准入”，再看“获准集合里谁优先排批”。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u2-log"
+      ],
+      "content_summary": "A理由：纠正真实犯过的调度层次混淆，防面试手推调度时跳过准入关。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-corr-pre-len-zero",
+      "rank": 8,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "纠正凭轮前输出长度为0直接断定MIXED批次中B未获首token的错误",
+      "assessment": "mechanism",
+      "layer": "mechanism",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "A",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 5,
+      "template_id": "correction",
+      "fields": {
+        "意图": "SGLang 0.5 一条 MIXED 批次日志报本轮合计产出 2 枚 token：已知旧请求 A 本轮做 decode，分块 prefill 请求 B 轮前输出长度为 0，旧请求 D 上一轮也在生成，无其他请求。能不能直接断定“B 本轮没拿到首 token”？为什么？",
+        "场景": "只看到全批输出总数和轮前状态，排查 B 本轮是否已拿到首 token。",
+        "正确": "不能直接断定——若本轮只有 A 做 decode 且 B 读完提示词最后一块，另一枚就是 B 的首 token；若 A、D 都在 decode 且 B 未读完末块，两枚才都归 A、D。",
+        "错误": "说明B应该没得到首token",
+        "说明": {
+          "blocks": [
+            {
+              "type": "lead",
+              "label": "结论",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "错在把“轮前输出长度为 0”当成了“轮末输出长度为 0”，漏算了 B 本轮读完提示词末块后从 0 变 1 的可能。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "轮末才定归属",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "只要 B 本轮覆盖到了提示词最后一个 token，前向结束就会当轮采样出 B 的首 token。"
+                }
+              ]
+            },
+            {
+              "type": "point",
+              "label": "交叉核对",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "必须同时确认 `decoding_reqs` 里有哪些旧请求参与，以及 B 本轮算到的区间是否到达提示词末尾。"
+                }
+              ]
+            },
+            {
+              "type": "boundary",
+              "label": "踩坑点",
+              "parts": [
+                {
+                  "type": "text",
+                  "text": "看混合批次日志时，轮前状态只代表起点，产出归属永远看轮末位置。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_ids": [
+        "w4a-u2-log"
+      ],
+      "content_summary": "A理由：纠正真实踩过的时点混淆，防止读调度 trace 时把首字归属判反。",
+      "depends_on": []
+    },
+    {
+      "key": "u2-oral-synthesis",
+      "rank": 9,
+      "domain": "llm-inference-scheduling",
+      "recall_target": "向面试官60到90秒串讲SGLang一步调度准入分块混合组批与vLLM对比",
+      "assessment": "oral",
+      "layer": "oral",
+      "fact_scope": {
+        "kind": "snapshot",
+        "product": "sglang",
+        "version": "0.5.17",
+        "commit": "29481685462732237d80d86076d6563e1f658102"
+      },
+      "quality": "B",
+      "fact_status": "verified",
+      "lifecycle": "active",
+      "priority": 3,
+      "template_id": "oral",
+      "fields": {
+        "问题": "向面试官用 60–90 秒讲清：单卡上已有请求在 decode、又来一条长提示词，SGLang 怎样决定下一轮跑谁、怎么分块续算，同预算下和 vLLM 相比对 TTFT 和 ITL 有何影响？",
+        "参考回答": "SGLang 单卡调度分准入和选批两步。运行中请求的并发名额跨轮保留，旧请求未退出时不会平白让位；核对有空名额和 KV 后，新请求按等待队列顺序获准，先走 prefill 批次，读完最后一块且还要生成才并入运行批次。关闭混合组批时获准就先跑 prefill、旧请求留守暂歇；开混合组批则把 decode 拼进 MIXED 批一起跑。面对长提示词，SGLang 首次切块按页大小向下取整，后续续算取剩余输入与可用额度之小者（页长 16、额度 511 时 1,200 位按 496、511、193 推进）。同样 512 预算、旧请求占 1 位、新请求剩 500 位时，SGLang 首块齐页排 496 差 4 位，vLLM 分块 prefill 排满 500 首轮出首字；实测对齐初态从客户端同测新请求 TTFT 和旧请求 ITL。",
+        "评分锚点": [
+          "先过并发名额与 KV 准入（活跃名额跨轮保留），再选本轮前向批次",
+          "获准先走 prefill 批次，读完末块再并入 running batch",
+          "首块按页向下取整，后续续算取剩余输入与可用额度之小者",
+          "同 512 预算下 496 vs 500 的首字差异，以及客户端同时测新请求的 TTFT 和旧请求的 ITL"
+        ],
+        "来源": "W4a-U2 回忆地图 · 学习记录"
+      },
+      "source_ids": [
+        "w4a-u2-log",
+        "w4a-map"
+      ],
+      "content_summary": "B：把 W4a-U2 追剧主线串成 60–90 秒面试口述稿。",
+      "depends_on": [
+        "u2-ep1-admission-vs-schedule",
+        "u2-ep2-prefill-then-running",
+        "u2-ep3-chunk-align-continue",
+        "u2-ep4-sglang-vs-vllm-512"
+      ]
+    }
+  ]
+}
