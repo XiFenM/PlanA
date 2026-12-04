@@ -38,16 +38,13 @@
 
 2026.09 — 至今
 
-模型为 321B 总参数／18B 激活参数的异构稀疏架构（34 层 KDA 线性注意力 + 11 层稀疏 MLA／KPool + mHC 残差 + 288 选 8 AWQ MoE）。独立负责既有 vLLM 硬件插件内的模型接入、缓存管理、疑难排障、性能优化与发布验证。
-
-- **原生产交付与全链路验收**：编写 safetensors 静态审计脚本核对 **111,346 个权重 key**（显式跳过未启用 MTP key），先建原生路径对齐语义，再逐项验收算子团队融合实现，并加入**调用计数断言**防范双侧静默回退导致的假通过。交付 **单机 8 卡 TP8、AWQ 4-bit／BF16** 文本版，由云服务团队生产上线；定向回归 **`161 passed`**，OpenCompass 单轮 AIME26（`temperature=0`，LLM-as-judge）获 **30/30**（与团队 8 卡 H100 参考一致），单请求 `128/128`（开 Graph 与 replay cache，0 预热 3 次平均）**TPOT p50 为 58.39 ms**（优于 70 ms 目标）。
-- **混合缓存 OOM 与状态拆池**：按 KDA 逐层分配修正混合 KV 计费模型并跳过无效共享页 Padding，解决两次启动 OOM（省约 **5.95 GiB** 额外分配），补齐离线核算单测；用 `py-spy` 与隔离微基准定位非连续打包页触发的 Host 退化，设计 `MambaStatePool` 拆为连续池（共享 `block_id`），短 prompt 插桩 Host 单步 prefill／decode 由约 **179 s / 120 s 降至 5.7 s / 2.6 s**。完成 `FULL_DECODE_ONLY` Graph 序列边界与状态槽适配。
-- **两个 HTTP 200 隐蔽 NaN 根治**：针对服务返回 200 但输出异常感叹号的问题，通过逐层探针、输出哨兵值（sentinel）校验与 HBM 高地址占位实验，定位 KDA 地址换算在 32 位目标 ABI 下超过 **16 GiB 回绕**（算子团队改 64 位后由本人完成高地址回归验收）；独立定位并修复 dummy warmup 污染预留空块 `block 0` 的问题（所有 rank warmup 后清零并同步）。
-- **发布后优化与 CI 回归排查（未计入原生产交付）**：扩展打通第 45 层 **MTP=3**、原生 KDA checkpoint **Prefix Cache**、per-group 独立 `BlockPool`（1M 配置启动 KV 估算压至 **29.25 GiB**，`max_num_seqs=1`）及 **EP4** 专家并行对比；将 KDA checkpoint 布尔掩码过滤前移至 Host，消除 prefill `aten::item` 阻塞（**1,927.6 → 0.2 ms**）。定位并关闭 MTP 混批 `HTTP 400`／乱码／**虚假 100% acceptance** 故障（strided view 越界预读，临时规避后在算子修复落地时回退并多并发复验通过）；针对 CI AIME 波动搭建本地 30 题复现与确定性探针，区分采样与小样本噪声，定位 **prefix cache 引发的同 build 输出不可复现**，关闭后稳定复现 kernel 数值差异并推进 commit 二分。
+- 独立负责该异构稀疏模型（KDA 线性注意力 + 稀疏 MLA + AWQ MoE）在既有 vLLM 硬件插件中的接入、权重静态审计、算子验收与发布回归；交付**单机 8 卡 TP8、AWQ 4-bit／BF16** 文本版并由云服务团队上线，定向回归 **161 项通过**，OpenCompass 单轮 AIME26（`temperature=0`）获 **30/30**（与 8 卡 H100 参考一致），单请求 `128/128`（开 Graph 与 replay cache）**TPOT p50 为 58.39 ms**（优于 70 ms 目标）。
+- 修正混合 KV 计费与无效 Padding 解决两次启动 OOM，将 KDA 卷积／递推状态拆为连续池降低 Host 搬运开销，并完成 decode Graph 边界适配；通过哨兵校验与高地址占位定位两处 `HTTP 200` 下的隐蔽 NaN（高地址回绕由算子团队修复并由本人验收；warmup 污染预留空块由本人独立修复）。
+- 打通 **MTP=3**、原生 **Prefix Cache**、独立块池及 **EP4** 专家并行对比，并前移过滤消除 prefill 阶段 `aten::item` 同步阻塞；关闭 MTP 混批假 `100%` acceptance 故障。
 
 ### vLLM V1 异步 H2D 低概率精度异常修复
 
-2026.05 起
+2026.05 — 2026.05
 
 - 针对 `Qwen3-32B` 启用高等级异步拷贝后客户现场低概率出现的 Think 标签不闭合、乱码、空回复和重复循环，建立异常分类、确定性请求重放与分路径 Blocking／Async 控制开关；识别重 Tensor Dump 导致的**观察者效应**，先以阻塞 H2D 为客户提供临时规避并锁定嫌疑路径。
 - 从首个分叉 Token 与中间 Tensor 追踪，定位原等待仅覆盖已进入设备 Stream 的任务，未覆盖后台 CPU Padding 完成与 H2D 提交前置阶段；在框架／后端层补齐 Padded Tensor 的异步标记与等待（复用既有 Runtime，无需修改）。
@@ -62,15 +59,10 @@
 
 ### 多模态模型适配与视觉 Conv3D 布局优化
 
-2025.04 — 2026.03
+2025.04 — 2025.05
 
 - 负责 `Qwen2.5-VL`、`Qwen3-VL`、`ERNIE 4.5-VL` 在 `vLLM` 中的端到端适配、算子形状单测与精度回归；针对 `Qwen2.5-VL-32B` 首次视频推理 OOM，提取真实输入 shape 单例并用显存 snapshot 定位到 `Conv3D` 内部 channels-last 重排导致小通道（`C=3`）在海量空间位置重复补齐膨胀。
 - 重构模型侧调用保留二维展平输入并在初始化阶段预展平权重，与算子团队约定元数据接口（专用 Kernel 由算子同事实现）；视频 shape 单算子在 CPU BF16 参考下通过容差检查（`rtol=0.1, atol=0.05`）；**Qwen2.5-VL-32B 的 10 个图片测例**（`temperature=0`）输出 Token 与 CPU 路径 **10/10 一致**，联合方案使单并发平均 TTFT 从分钟级降至 **5 秒以内**、Conv3D cycle 占比由约 **95% 降至 0.03%**（32B 视频原 OOM 无基线，未执行视频模型级精度回归）。
-
-## 个人技术实践
-
-- **GPU 算子与数值验证**：独立实现 Triton MatMul、Fused Softmax、LayerNorm（前向与两阶段反向）、FlashAttention 式 FP16 Attention 前向、Grouped／Persistent GEMM 及 MXFP4 Block-scaled MatMul 练习，完成多档边界与 GPU 数值验证。
-- **系统与并发诊断**：实现 C++ CPU 多线程单槽并发缓冲区（含发布／消费／关闭与所有权复用），通过功能用例与 ASan 对照验证；完成 Linux ELF／动态库错载诊断（`readelf / nm / ldd / maps`）与启动脚本修复练习。
 
 ## 教育背景
 
