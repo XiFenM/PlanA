@@ -26,9 +26,9 @@
 
 > 您好，我叫 xxx，硕士毕业于复旦大学应用统计专业。目前在一家自研 AI 芯片公司做 AI 框架开发，主要围绕 PyTorch 和 vLLM 负责大模型推理适配和后端问题排查。
 >
-> 虽然岗位名称是框架开发，但我日常很大一部分精力其实放在**质量验证和复杂排障**上：新模型或新特性接入后，需要守住精度、稳定性和性能三条线；遇到异常时，通过隔离用例、确定性重放和 Profile 区分是模型、框架、算子还是运行时的问题，再跟算子、运行时和云服务团队协作推动修复和回归，有时也会直接支持客户交付和测评中的问题复现。
+> 虽然岗位名称是框架开发，但我日常也有一部分精力其实放在**质量验证和复杂排障**上：新模型或新特性接入后，需要守住精度、稳定性和性能三条线；遇到异常时，通过隔离用例、确定性重放和 Profile 区分是模型、框架、算子还是运行时的问题，再跟算子、运行时和云服务团队协作推动修复和回归，有时也会直接支持客户交付和测评中的问题复现。
 >
-> 举两个最近的例子。一个是 **GLM-5.3-Flash** 在单机 8 卡上的 vLLM 适配与交付，我负责模型接入、混合缓存容量核算和状态管理、Decode Graph 边界适配，以及融合算子验收和框架侧发布回归，文本版已经由云服务团队上线，后续我也跟进了 prefix caching、长上下文和 MTP 的扩展验证。另一个是 **vLLM V1 的异步 H2D 低概率精度异常**，因为加日志会影响时序，我搭了确定性重放和异步/阻塞对照开关，最终定位到 CPU 准备与拷贝提交缺少等待依赖并在框架层修复，恢复异步后现场请求多轮重放没有再复现；另外也独立实现并验证过 PyTorch 后端的异步 D2H 路径和同步回退。
+> 举两个最近的例子。一个是 **GLM-5.3-Flash** 在单机 8 卡上的 vLLM 适配与交付，我负责模型接入、混合缓存状态管理、Decode Graph 适配，以及融合算子验收和框架侧发布回归，文本版已经由云服务团队上线，后续我也跟进了 prefix caching、长上下文和 MTP 的扩展验证。另一个是 **vLLM V1 的异步 H2D 低概率精度异常**，因为加日志会影响时序，我搭了确定性重放和异步/阻塞对照开关，最终定位到 CPU 准备与拷贝提交缺少等待依赖并在框架层修复，恢复异步后现场请求多轮重放没有再复现；另外也独立实现并验证过 PyTorch 后端的异步 D2H 路径和同步回退。
 >
 > 这次想转到 AI 测试开发，是因为我觉得 AI Agent 越来越强、写代码越来越快，真正的瓶颈已经变成“怎么判断系统真的可靠”。测试不只是找 Bug，更是在给研发和 Agent 划定方向、反馈和安全边界；而且大模型推理测试需要懂模型、框架到底层硬件，我之前的框架开发和排障经验正好能用来搭更扎实的自动化验证体系。
 
@@ -36,9 +36,9 @@
 
 > Hi, I'm Yinjieshen. I got my master's in Applied Statistics from Fudan University. Right now, I work as an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM inference adaptation and debugging.
 >
-> Even though my title is framework engineer, a big part of my job is verification and complex debugging. For every new model or feature, I guard accuracy, stability, and performance. When issues show up, I use isolated repros, deterministic replay, and profiling to isolate model, framework, operator, or runtime causes, then drive fixes and regressions with cross-functional teams.
+> Even though my title is framework engineer, I also spend part of my daily work on verification and complex debugging. For every new model or feature, I guard accuracy, stability, and performance. When issues show up, I use isolated repros, deterministic replay, and profiling to isolate model, framework, operator, or runtime causes, then drive fixes and regressions with cross-functional teams.
 >
-> Two quick examples. First, I adapted GLM-5.3-Flash on an 8-card server in vLLM—covering hybrid cache management, decode graph boundaries, operator verification, and release regressions. Our cloud team launched the text version, and I later verified prefix caching, long context, and MTP extensions. Second, I fixed a low-probability async H2D accuracy bug in vLLM V1 using deterministic replay and async-versus-blocking toggles, closing a missing wait on CPU preparation and copy submission. Separately, I also implemented and verified an async D2H path with fallback in our PyTorch backend.
+> Two quick examples. First, I adapted GLM-5.3-Flash on an 8-card server in vLLM—covering hybrid cache state management, decode graph adaptation, operator verification, and release regressions. Our cloud team launched the text version, and I later verified prefix caching, long context, and MTP extensions. Second, I fixed a low-probability async H2D accuracy bug in vLLM V1 using deterministic replay and async-versus-blocking toggles, closing a missing wait on CPU preparation and copy submission. Separately, I also implemented and verified an async D2H path with fallback in our PyTorch backend.
 >
 > I'm moving toward AI Test Development because as AI agents write more code, the real bottleneck is knowing whether the system is reliable. Strong testing sets direction and safety boundaries for both engineers and agents, and my inference background lets me build more systematic verification infrastructure.
 
