@@ -251,7 +251,7 @@
 
 1. **先坦诚边界，亮出真实基础**：“我在目前公司主责是 AI 框架和模型适配，还没有从零主导上线过公司级的云端自循环 Agent 平台。不过我日常深度用 AI Coding Agent 工作流（多 Skill 编排、受管配置、带检查闭环的自动化任务），一面后我也结合咱们 SWQA 场景把企业级云端自循环 Agent 工程系统拆了一遍。”
 2. **立刻切入硬核架构判断（展现 Senior 视角）**：“我觉得从 Demo 变成企业可用的云端自循环工程，核心难点不在调哪个大模型 API，而在四件事：**隔离沙箱（防破坏和越权）、独立硬验证器（防 Reward Hacking 和 Flaky 误导）、熔断与分级自治（防死循环烧预算）、外循环评测门禁（保证迭代不退化）**。”
-3. **落回你最强的 AI 推理测试场景**：挑上面的**蓝图 A（Nightly CI 自动分诊）**或**蓝图 B（新模型测试生成）**走一遍端到端流程，主动把话题引到你熟悉的 vLLM、确定性重放、精度/性能门禁上。
+3. **落回你最强的 AI 推理测试场景**：挑上面的**蓝图 A（Nightly CI 自动分诊）**或**蓝图 B（新模型测试生成）**走一遍端到端流程，主动把话题引到你熟悉的 vLLM、现场请求集重放、精度/性能门禁上。
 
 ### 1.5 二面高频追问 6 题（快速口述骨架）
 
@@ -375,7 +375,7 @@
 
 | 你的真实项目 | 核心事实与边界（严格对齐仓库） | 翻译成 NVIDIA SDET 面试亮点 |
 | --- | --- | --- |
-| **vLLM V1 异步 H2D 精度修复**<br>([面试准备文档](<projects/vLLM V1 异步 H2D 精度修复项目面试准备文档.md>) ｜ [原档案](../自我准备/projects/vLLM-V1-async-H2D-project.md)) | Qwen3-32B 启用异步拷贝后低概率乱码/空回复/Think 标签不闭合；定位出 `CPU Padding → H2D 提交 → 设备完成 → 消费` 依赖缺口；框架层补齐异步标记与等待（Runtime 未改）；撤掉临时阻塞后 **168 条现场请求 × 5 轮 = 840 次**未再复现（限定该请求集范围） | **最契合 SDET 的王牌案例！** 展示：① 对付 **Heisenbug / 观察者效应**（加 Tensor Dump 异常就消失）的控制变量法；② 确定性重放 + 首个分叉 Token 定位；③ 区分临时规避（Blocking 开关）与根因修复；④ 延伸到“如何放大竞态窗口并进入 CI 回归” |
+| **vLLM V1 异步 H2D 精度修复**<br>([面试准备文档](<projects/vLLM V1 异步 H2D 精度修复项目面试准备文档.md>) ｜ [原档案](../自我准备/projects/vLLM-V1-async-H2D-project.md)) | Qwen3-32B 启用异步拷贝后低概率乱码/空回复/Think 标签不闭合；定位出 `CPU Padding → H2D 提交 → 设备完成 → 消费` 依赖缺口；框架层补齐异步标记与等待（Runtime 未改）；撤掉临时阻塞后 **168 条现场请求 × 5 轮 = 840 次**未再复现（限定该请求集范围） | **最契合 SDET 的王牌案例！** 展示：① 对付 **Heisenbug / 观察者效应**（加 Tensor Dump 异常就消失）的控制变量法；② 现场请求集重放（固定采样）+ 首个分叉 Token 定位；③ 区分临时规避（Blocking 开关）与根因修复；④ 延伸到“如何放大竞态窗口并进入 CI 回归” |
 | **GLM-5.3-Flash 推理适配与验收**<br>([面试准备文档](<projects/GLM-5.3-Flash 模型适配项目面试准备文档.md>) ｜ [原档案](../自我准备/projects/GLM5-3-flash-project.md)) | **原发布（已上线）**：8 卡 TP8、AWQ4/BF16、静态审计 `111,346` key、混合 KV/KDA 两次 OOM 修复（省约 `5.95 GiB`）、`16 GiB` 回绕与 `null block 0` 两个 NaN、回归 `161 passed`、历史 AIME26 `30/30`、TPOT p50 `58.39 ms`；**优化线（至 `2026-12-03`）**：`EP4+MTP3`（`32×4K/512/C8` 热 `155.3 tok/s`）、MTP 混批假 `100%` acceptance 修复、Host `aten::item` 治理、AIME 12-03 回归二分中（`MegaKDA`/远端 fused decode 属未落地试验） | 展示 **Model Onboarding 全套质量把关**：权重静态审计、调用计数断言防双侧回退假通过、高地址占位与哨兵校验、识别假 `100%` acceptance、排查 prefix cache 导致的“同 build 不可复现”与 30 题统计噪声（stderr 约 `9%`） |
 | **PyTorch 后端异步 D2H 实现**<br>([面试准备文档](<projects/PyTorch 后端异步 D2H 项目面试准备文档.md>) ｜ [原档案](../自我准备/projects/async-d2h-project.md)) | 独立工作项目（**与 H2D 分开！**）；`512 B` 对齐 pinned Host 输出、设备/Host 生命周期保护与同步回退；同构建 A/B/C 回归与 32 轮生命周期压测通过；Qwen3-32B BF16 **单机 TP4** 端到端实验（**C8 吞吐 `+3.0%`，C1 `−8.2%`**，正负结果如实保留） | 展示 **契约测试、回退验证与客观数据判读**：`pending=true` 假阳性识别、边界值微基准（512B / 16K 分块）、`--enforce-eager` 静默关 async scheduling 排坑，不报喜不报忧，不把“请求成功”等同于“输出内容一致” |
 | **多模态适配与 Conv3D 优化**<br>([面试准备文档](<projects/多模态适配与 Conv3D 项目面试准备文档.md>) ｜ [原档案](../自我准备/projects/multimodal-inference-project.md)) | 覆盖 `Qwen2.5-VL`、`Qwen3-VL`、`ERNIE 4.5-VL`；Qwen2.5-VL-32B 10 个图片测例与 CPU Conv3D 路径输出 Token `10/10` 一致，联合方案平均 TTFT 从分钟级降至 5 秒以内、Conv3D cycle `95% → 0.03%`（32B 视频原 OOM 无基线，**未做视频模型级精度回归**） | 展示 **多模态链路测试意识**：小通道末维补齐膨胀与显存 snapshot 定位、图片/视频与 3B/32B 基线隔离、联合收益不拆分、`rtol=0.1/atol=0.05` 容差自检与峰值显存门禁 |
@@ -916,11 +916,11 @@ def test_client_error_400_does_not_retry():
 
 > On Qwen3-32B with vLLM V1, we hit a low-probability accuracy bug once async H2D copy was enabled—outputs occasionally had garbled text, empty replies, or unclosed think tags.
 >
-> The tricky part was the observer effect: once I added heavy tensor dumps to inspect intermediate values, the timing shifted and the bug disappeared. So I built a deterministic replay harness on the collected customer prompts, set temperature to zero, and added granular async-versus-blocking toggles per copy path. Switching async H2D to blocking made the issue vanish, which narrowed down the search.
+> The tricky part was the observer effect: once I added tensor dumps to inspect intermediate values, the timing shifted and the bug disappeared. So I built a field-request replay benchmark on the collected customer prompts with deterministic decoding (temperature zero), and added granular async-versus-blocking toggles per copy path. Switching async H2D to blocking made the issue vanish, which narrowed down the search.
 >
-> By tracing from the first diverging token back through the staging path, I found the root cause: a background CPU thread padded tensors before submitting H2D, and the downstream wait only covered tasks already in the device queue—not the CPU preparation and submission stages. I fixed the dependency tracking in the framework layer without touching the runtime, removed all temporary blocking workarounds, and replayed 168 real prompts for 5 consecutive rounds—840 runs total—with zero recurrence.
+> By tracing from the first diverging token back through the staging path, I found the root cause: a background CPU thread padded tensors before submitting H2D, and the downstream wait only covered tasks already in the device stream—not the CPU preparation and submission stages. I fixed the dependency tracking in the framework layer without touching the runtime, removed all temporary blocking workarounds, and replayed 168 real prompts for 5 consecutive rounds—840 runs total—with zero recurrence.
 >
-> To prevent similar regressions in CI, I wouldn't just add retries. I'd add targeted stress tests under async scheduling with strict determinism checks, run multi-round replay in nightly GPU jobs, and alert on any single-run anomaly instead of masking it.
+> To prevent similar regressions in CI, I wouldn't just add retries. I'd add targeted delay-injection synchronization tests and async stress tests under deterministic decoding, run multi-round field-request replay in nightly GPU jobs, and alert on any single-run anomaly instead of masking it.
 
 ### 6.3 英文技术口语高频表达速查
 

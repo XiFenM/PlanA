@@ -1,8 +1,8 @@
 # vLLM V1 异步 H2D 精度修复项目面试准备文档（NVIDIA SDET 二面版）
 
-> **更新日期**：`2026-12-04`（依据 [vLLM-V1-async-H2D-project.md](../../自我准备/projects/vLLM-V1-async-H2D-project.md) 整理）
+> **更新日期**：`2026-12-05`（依据 [vLLM-V1-async-H2D-project.md](../../自我准备/projects/vLLM-V1-async-H2D-project.md) 整理）
 > **配套文档**：[NVIDIA-SDET二面准备手册.md](../NVIDIA-SDET二面准备手册.md) ｜ [自我介绍-NVIDIA-SDET.md](../自我介绍-NVIDIA-SDET.md) ｜ [GLM-5.3-Flash 模型适配项目面试准备文档.md](<GLM-5.3-Flash 模型适配项目面试准备文档.md>) ｜ [PyTorch 后端异步 D2H 项目面试准备文档.md](<PyTorch 后端异步 D2H 项目面试准备文档.md>)
-> **定位说明**：这是四个项目里**最贴合 NVIDIA AI Model SDET 的排障主案**——直接命中低概率偶发 Bug（Heisenbug / 观察者效应）、确定性重放、临时规避与根因修复分离、异步依赖链与 CI 防回归。
+> **定位说明**：这是四个项目里**最贴合 NVIDIA AI Model SDET 的排障主案**——直接命中低概率偶发 Bug（Heisenbug / 观察者效应）、现场请求集重放（固定采样）、临时规避与根因修复分离、异步依赖链与 CI 防回归。
 > **对外口径与脱敏原则**：
 > - 对外统一称**“自研 AI 加速芯片”**、**“自研后端”**，不泄露客户信息、内部接口、硬件参数或未恢复的 commit 号。
 > - **与异步 D2H 严格分开**：本项目是 **Qwen3-32B 低概率正确性缺陷修复**；[异步 D2H](<PyTorch 后端异步 D2H 项目面试准备文档.md>) 是独立的 PyTorch 后端新能力与性能实验，**绝不混说成同一个 `H2D/D2H bug`**。
@@ -39,7 +39,7 @@
 面对这种偶发精度问题，我没有盲目改代码，而是先搭了一套**可复现、可切变量的排查框架**：
 
 1. **统一请求集与异常分类**：先把固定 HTTP 错误、已知不稳定请求和异步路径相关异常分开记账，避免噪声干扰。
-2. **确定性重放 + 首个分叉 Token**：把 `temperature` 等采样参数设为确定性配置，对同一输入重复执行，只追**第一次发生分叉的 Token**，比对该位置的 logits 和 Top-k 候选，再沿前向查中间 Tensor——避免把首次分叉后通过 KV Cache 放大的下游差异错当成起因。
+2. **现场请求集重放（固定采样）+ 首个分叉 Token**：把现场收集的 168 条客户请求作为离线重放 benchmark（在当时的异步配置下，整批跑下来几乎一定会触发异常），并把 `temperature` 等采样参数设为确定性配置以消除采样随机性（注：线程与设备调度时序本身仍是非确定性的）。排查时只追**第一次发生分叉的 Token**，比对该位置的 logits 和 Top-k 候选，再沿前向查中间 Tensor——避免把首次分叉后通过 KV Cache 放大的下游差异错当成起因。
 3. **遭遇观察者效应（Heisenbug）**：往路径里加了较多 Tensor Dump 后，**异常直接消失了**。这时候不能误以为问题好了，它说明**诊断操作本身拉慢并改变了执行时序**。
 4. **分路径 Blocking / Async 对照**：我把输入、Sampling、Attention、KV Cache、输出等拷贝点拆出独立开关。早期把 Sampling Metadata 改成阻塞后，采样参数越界和相关 Hang 先消失了，但其他输出异常还在；随后**单独把异步 H2D 切为阻塞路径**，现场请求重放里的异常彻底消失。
 
@@ -61,7 +61,7 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 
 验证阶段我特别守住一条铁律：**必须先撤掉临时阻塞开关和所有额外诊断等待，完全恢复当初触发异常的异步配置**，否则就是在测“被观察者效应掩盖后的假绿灯”。在恢复后的配置下，我把现场收集的 **168 条请求连续重放 5 轮，共 840 次执行**，没有再出现 Think 标签不闭合、乱码、空回复或重复循环。
 
-当然我也清楚它的边界：这是同一批请求集的 5 轮重复重放，不能外推成所有输入和并发绝对零故障。这次经历让我体会特别深——对异步系统，只靠常规单次功能测试抓不住竞态，必须有确定性重放、无侵入诊断和专门的压力回归。
+当然我也清楚它的边界：这是同一批请求集的 5 轮重复重放，不能外推成所有输入和并发绝对零故障。这次经历让我体会特别深——对异步系统，只靠常规单次功能测试抓不住竞态，必须有定向同步测试、现场请求集重放、无侵入诊断和专门的压力回归。
 
 ## 5. 面试控场小贴士
 
@@ -128,13 +128,13 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 
 | 类别 | 具体事项 |
 | --- | --- |
-| **本人负责** | 确定性重放方案、异常分类与日志规范、首个分叉 Token 与中间 Tensor 排查、分路径 Blocking/Async 控制实验、客户临时规避方案、框架侧时序分析、**在框架/后端层补齐 Padded Tensor 的异步标记与等待**、现场 `168 × 5` 修复后回归 |
+| **本人负责** | 现场请求集重放方案（固定采样参数）、异常分类与日志规范、首个分叉 Token 与中间 Tensor 排查、分路径 Blocking/Async 控制实验、客户临时规避方案、框架侧时序分析、**在框架/后端层补齐 Padded Tensor 的异步标记与等待**、现场 `168 × 5` 修复后回归 |
 | **现场同事负责** | 收集客户环境中的异常请求和必要运行信息，提供离线重放输入 |
 | **Runtime 范围** | 复用既有 Runtime 能力，**本次修复无需修改底层 Runtime** |
 
 ---
 
-# 四、NVIDIA SDET（测开）视角高频追问 6 题
+# 四、NVIDIA SDET（测开）视角高频追问 7 题
 
 ### SDET-Q1：遇到“加日志 / 加 Dump 就不复现”的 Heisenbug，你的标准排查 SOP 是什么？
 
@@ -149,23 +149,31 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 | --- | --- | --- | --- |
 | **临时规避（Workaround）** | 关闭异步 H2D（切为阻塞路径） | 快速验证客户现场异常消失、无新功能破坏，评估可接受的性能代价 | **不能**，挂跟踪单限制生效范围 |
 | **根因修复（框架/后端层）** | 把 CPU Padding 产生的 Padded Tensor 纳入统一异步标记与等待 | **撤掉 Workaround** 后恢复原异步等级，重放现场集多轮零复现 + 不破坏同步回退与其他路径 | 可关闭该缺陷，转入长期回归 |
-| **长期防线（CI 化）** | 异步竞态压力测试 + 确定性重放 | 防止后续重构再次漏掉 Host 准备阶段的依赖标记 | 随版本持续运行 |
+| **长期防线（CI 化）** | 定向同步单测 + 异步竞态压测 + 现场请求集重放 | 防止后续重构再次漏掉 Host 准备阶段的依赖标记 | 随版本持续运行 |
 
-### SDET-Q3：如果让你把这类低概率异步竞态变成长期运行的 CI 回归测试，怎么设计？
+### SDET-Q3：针对异步 H2D 的时序根因，应该补充哪些专项测例？如何放进长期 CI？
 
-- **不能只靠 PR 门禁跑 1 次**（低概率竞态单次通过率很高，很容易漏网），也**绝对不能靠 `pytest --reruns 3` 掩盖失败**（偶发一次失败就该红灯！）。
-- **四层 CI 防线**：
-  1. **PR 轻量契约单测（快、必跑）**：用可控延迟/压力 Hook 人为拉长 CPU Padding 耗时（**主动放大竞态窗口**！），让“消费者早于 `H2D submit` 发起等待”从 1% 偶发变成 **100% 必现**，直接验证异步标记与等待是否生效。
-  2. **微型异步压力测试（单卡合入后）**：独立高频循环跑 Copy + Padding + Consumer 交叉执行，配合 Canary/Hash 校验输出完整性。
-  3. **Nightly 多轮确定性重放（GPU 夜间）**：开启目标最高异步等级，`temperature=0` 对历史高危请求集（如脱敏后的现场请求）连续跑多轮，校验输出与基线一致 + 自动检测异常模式（未闭合 `<think>` 标签、空回复、高 n-gram 重复循环、乱码）。
-  4. **单次失败即告警（零容忍策略）**：只要多轮里出现 **1 次**异常，立刻标记失败并打包完整请求 ID、日志和环境快照，不做静默重试洗白。
+- **两条前提**：不能只靠 PR 门禁跑 1 次常规功能测试（低概率竞态单次通过率很高，很容易漏网），也**绝对不能靠 `pytest --reruns 3` 掩盖失败**（偶发一次失败就该红灯告警）。
+- **复盘本案可补充的 5 类专项测例**（覆盖“单测把竞态打成必现 → 生命周期与路径覆盖 → 并发抢占与数据竞争 → 端到端多轮重放”）：
+  1. **延迟注入 / 主动放大竞态窗口单测（PR 门禁，核心）**：通过 Hook 或 `DEBUG` 开关，在后台 CPU Padding 线程提交 `H2D submit` 前注入可控延迟（例如 `sleep 50 ms`），或用 `Barrier / Event` 显式卡住提交动作；主线程同时调用消费者 `wait + read`。这样能把原本靠运气撞上的低概率竞态变成 **100% 确定性用例**——修复前必读到哨兵值或旧数据而失败，修复后消费者必须阻塞等到 CPU Padding 与 DMA 都完成才返回。
+  2. **哨兵值（Sentinel）+ 源 Buffer 提前篡改 / 释放测试（PR / 单卡门禁）**：先将目标设备 Buffer 预填为固定哨兵值（如 `42` 或 `0xdeadbeef`）；在异步 H2D 提交后、完成前，立即在 Host 侧改写或释放原始输入 CPU Tensor。断言设备端消费者读到的是**逐位一致的提交前原始快照**——既不能读到哨兵值（提前消费），也不能读到篡改后的脏值或撕裂数据（Staging / 生命周期缺口）。
+  3. **强制命中 Padding 分支的边界 Shape 矩阵 + 路径命中断言（PR / 单卡门禁）**：用 `@pytest.mark.parametrize` 覆盖非对齐 shape、奇数长度、单元素极小 Tensor、跨页大 Tensor（拉长 Padding 耗时）、多种 dtype 与非连续切片；**必须配套路径命中计数或日志断言**，确认用例真的走了“后台 CPU Padding + 异步 H2D”分支，而不是静默回退到同步拷贝导致假绿灯。
+  4. **高频并发 + CPU 抢占压力测试 + `TSan`（合入后 / Nightly）**：多线程 / 多请求紧循环交叉执行 `CPU Padding + 异步 H2D + 下游计算`，同时叠加人为 CPU 争抢（如用 `stress-ng` 抢占 CPU 核，拖慢后台 Padding 线程、让消费者更容易抢跑）。断言全程零数据损坏、零死锁 / Hang（配超时强杀）。同时在 C++ 异步标记读写路径上开启 **TSan（ThreadSanitizer）**，直接抓数据竞争与 `memory_order` 缺陷。
+  5. **端到端 Nightly 多轮现场请求集重放 + 属性断言 + 零容忍重试（Nightly GPU）**：开启生产最高异步等级、**不加任何额外同步等待或 Tensor Dump**，固定采样参数（`temperature=0`）对脱敏后的 168 条现场请求集连续重放多轮，配合轻量属性断言（空回复、未闭合 `<think>`、`\ufffd` 乱码、高 n-gram 重复循环，详见 `SDET-Q5`）。只要出现 **1 次**失败就立刻红灯告警并打包请求 ID、日志和环境快照，绝不做静默重试洗白。
 
-### SDET-Q4：168 条请求跑 5 轮全过（840 次），统计学上能证明“完全没问题”吗？
+### SDET-Q4：168 条现场请求连续重放 5 轮（840 次）就能确保修好了吗？如何保证？
 
-- **不能，但能给出清晰的信心边界**：
-  - 首先，这 840 次是 **168 条相同请求重复 5 轮**，不是 840 个独立场景——它主要检验的是**同一批高危输入在时间交错下的稳定性**，不代表覆盖了所有新长度、新并发或新模型结构。
-  - 其次，就算按独立伯努利试验粗算（“Rule of Three”：`3 / N`），840 次零失败对应的 95% 置信上限约为 `0.36%`；如果是每千次出现 1 次的更罕见竞态，840 次仍有可能撞不到。
-  - 所以严谨结论是：**在已复现该故障的现场请求集与原异步配置下，修复有效且闭环**；更强的置信度靠“人为放大 CPU Padding 延迟的确定性单测”＋“长期 Nightly 压力重放”，而不是靠盲目堆重复次数。
+- **直接结论**：**单靠“168 × 5 = 840 次零复现”本身，不能在数学上保证 100% 修好。** 我们判定这个已结项项目修复完成，靠的是**“根因机制闭环 + 干净重放无反例”两根支柱**；而要进一步提高保证级别、防止后续回归，靠的是 `SDET-Q3` 的 5 类专项测例。
+  1. **根因机制闭环（为什么修对了）**：代码与时序审计确认 CPU Padding 阶段漏掉了异步任务跟踪；补齐后 `CPU Padding 完成 → H2D 提交 → 设备拷贝完成 → 下游消费` 这条 happens-before 依赖链在机制上闭合了。
+  2. **干净重放实证无反例（排除假绿灯）**：先撤掉临时阻塞开关和所有额外诊断等待，完全恢复当初几乎必现异常的原异步配置；在该条件下 168 条现场请求连续跑 5 轮（840 次）零复现。
+  3. **统计与覆盖边界（诚实不夸大）**：这 840 次是 **168 条相同请求重复 5 轮**，不是 840 个独立场景，主要检验同一批高危输入在时间交错下的稳定性；即便按独立伯努利试验粗算（Rule of Three：`3 / N`），840 次零失败对应的 95% 置信上限仍约为 `0.36%`，更罕见的竞态仍可能漏过。
+- **口述避坑**：**不要单独说**“已经压到客户场景下难以观察的可容许范围内，所以算修好了”——缺少前面的“机制闭环”前提，听起来会像没修掉根因、只是把竞态概率降了点碰运气过关。
+- **中文参考口述（约 45 秒）**：
+  > “不能，单靠 168 条请求重放 5 轮本身，没法在数学上保证 100% 没问题。首先这 840 次是同一批请求的 5 轮重复，不是 840 个独立场景；就算按独立试验的 Rule of Three 粗算，95% 置信上限也还有大约 `0.36%`。
+  >
+  > 当时我们判定修复可以收尾，靠的是两件事合在一起：第一，**根因机制上已经闭环**——代码里明确查到了 CPU Padding 漏掉异步跟踪，补齐后 `Padding 完成 → H2D 提交 → 拷贝完成 → 消费` 的 happens-before 依赖链已经建起来了；第二，**实证上没有反例**——在撤掉临时阻塞和所有额外诊断等待、恢复当初几乎必现异常的原异步配置后，168 条现场请求连续 5 轮零复现，说明在客户高危场景下，异常已经从几乎必现降到未再观察到。
+  >
+  > 不过从现在回头看，只靠当时的端到端重放是不够的。要真正把保证级别拉高、防止后续改动把问题引回来，我会补针对时序根因的专项测例——最核心的是在后台 CPU Padding 线程做延迟注入或 `Barrier` 单测，把低概率竞态打成 100% 必现，再配合哨兵值与源 Buffer 提前篡改测试、强制命中 Padding 分支的 shape 矩阵，以及 Nightly 的 CPU 抢占压测和 `TSan`。”
 
 ### SDET-Q5：如何自动检测“Think 标签不闭合、空回复、乱码、重复循环”这类 LLM 输出异常？
 
@@ -180,17 +188,32 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 - **直接诚实、不圆谎**：
   > “当时修复是在公司内部自研后端仓库完成的，原始 commit、具体内部接口名和修复前同条件的精确失败次数我没有带出、也没做独立归档。我可以很清楚地讲出排查方法、四阶段依赖链、为什么只改框架层不改 Runtime，以及我如何为这种问题设计放大竞态窗口的确定性单测。”
 
+### SDET-Q7：你们用 168 条客户请求做离线重放，算严格意义上的“确定性重放”吗？
+
+- **直接结论**：**不算全链路调度级的确定性重放**，更准确地说是**半确定性**的现场请求集重放——锁住了输入与采样，没有锁住并发调度时序。
+
+| 层次 | 是否确定性 | 具体说明 |
+| --- | --- | --- |
+| **输入与采样层** | **是（确定性）** | 固定同一批 168 条客户现场请求，配合固定采样参数（如 `temperature=0` / 固定随机种子），排除输入变化和解码随机性 |
+| **并发与时序调度层** | **否（非确定性）** | 后台 CPU Padding 线程耗时、OS 线程调度和设备 Stream 提交顺序都没有锁死；单条请求并不保证每次必现，只是整批 168 条在当时配置下几乎一定会撞出异常 |
+
+- **推荐对外校准口径**（避免笼统自称“确定性重放” / `deterministic replay`）：
+  - **中文**：`固定现场请求集（168 条）+ 确定性采样（temperature=0）的离线重放` / `现场请求集重放（固定采样参数）` / 简称 `请求重放`。
+  - **英文**：`a field-request replay benchmark with deterministic decoding` / 简称 `field-request replay`。
+- **中文参考口述（约 25 秒）**：
+  > “严格来说不算全链路调度级的确定性重放。我们锁住的是**输入和采样层**——固定客户现场收集的 168 条请求、把采样参数设为确定性配置，排除解码随机性；但**并发和线程调度时序**本身是非确定性的，单条请求并不保证每次都挂，只是整批 168 条在当时的异步配置下几乎一定会触发问题。所以更准确的说法是‘带确定性采样的现场请求集重放’；如果要做真正确定性的时序验证，还得靠延迟注入或 `Barrier` 单测。”
+
 ---
 
 # 五、英文面试口述与表达库（NVIDIA SDET 二面直用）
 
-## 1. 完整项目英文口述（SDET 视角，约 75–85 秒，184 词）
+## 1. 完整项目英文口述（SDET 视角，约 75–85 秒，186 词）
 
 > On **Qwen3-32B** with **vLLM V1**, we hit a low-probability accuracy bug after enabling high-level async H2D copy on our self-developed AI chip. Customer prompts occasionally produced unclosed think tags, garbled text, empty replies, or repetition loops.
 >
-> The trickiest part was the **observer effect**: when I added heavy tensor dumps to inspect intermediate outputs, the timing shifted and the bug disappeared. So I built a deterministic replay setup using collected field prompts, set temperature to zero, and isolated each copy path with async-versus-blocking toggles. Switching async H2D to blocking made the failures vanish—which gave customers an immediate workaround and narrowed down the root cause.
+> The trickiest part was the **observer effect**: when I added tensor dumps to inspect intermediate outputs, the timing shifted and the bug disappeared. So I built a field-request replay benchmark using collected customer prompts with deterministic decoding (temperature set to zero), and isolated each copy path with async-versus-blocking toggles. Switching async H2D to blocking made the failures vanish—which gave customers an immediate workaround and narrowed down the root cause.
 >
-> Tracing from the first diverging token revealed a two-stage dependency gap: a background CPU thread padded tensors before submitting async H2D, while the downstream wait only covered tasks already in the device queue. When a consumer waited early, it returned before CPU padding and copy submission even finished.
+> Tracing from the first diverging token revealed a two-stage dependency gap: a background CPU thread padded tensors before submitting async H2D, while the downstream wait only covered tasks already in the device stream. When a consumer waited early, it returned before CPU padding and copy submission even finished.
 >
 > I fixed the dependency tracking in the framework layer without touching the runtime, removed all temporary blocking and extra diagnostic waits, and replayed 168 field prompts for 5 rounds—840 runs total—with zero recurrence.
 
@@ -200,22 +223,24 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 > Because the producer spanned both a background CPU thread and the device stream. The true chain was **CPU padding complete → H2D submit → device copy complete → consumer read**. The old wait only synced tasks already queued on the device stream. If the consumer waited before `H2D submit` happened, the queue looked empty and the wait returned early—so the consumer read stale or incomplete memory. We had to register the padded tensor into unified async tracking *during* CPU preparation.
 
 ### EN-Q2：How would you catch this kind of race condition permanently in CI?
-> Never rely on blind retries—masking one flaky failure can hide a real data race. First, in PR unit tests, I'd inject a controlled delay during CPU padding to **widen the race window** so a missing dependency fails deterministically instead of 1% of the time. Second, in nightly GPU runs, I'd run multi-round deterministic replay under full async mode with lightweight property assertions—checking empty replies, unclosed think tags, replacement characters, and repetition loops—and alert on any single-run anomaly.
+> Never rely on blind retries—masking one flaky failure can hide a real data race. First, in PR unit tests, I'd inject a controlled delay or barrier during CPU padding to **widen the race window** so a missing dependency fails deterministically instead of intermittently, paired with sentinel values, early source-buffer mutation or free checks, and path-hit assertions across unaligned shapes. Second, under high concurrency, I'd add CPU-contention stress tests and C++ ThreadSanitizer on async flag paths. Third, in nightly GPU runs, I'd run multi-round field-request replay with deterministic decoding under full async mode and lightweight property assertions—checking empty replies, unclosed think tags, replacement characters, and repetition loops—and alert on any single-run anomaly.
 
 ### EN-Q3：Is 840 passing runs proof of zero bugs across all workloads?
-> No, and I wouldn't overclaim it. Those 840 runs are 168 field prompts replayed 5 times—not 840 independent scenarios. They prove the fix holds under the original failing prompt set and async config, once all temporary blocking and extra diagnostic waits are removed. True confidence comes from combining that clean replay with deterministic unit tests that actively widen the CPU-to-device race window.
+> No, and I wouldn't overclaim it. Those 840 runs are 168 field prompts replayed 5 times—not 840 independent scenarios—so replay alone cannot prove zero bugs across all workloads. Our confidence to close the fix came from two pillars together: first, closing the happens-before dependency gap in code by tracking CPU padding before submission; second, zero recurrence across 5 clean rounds once all temporary blocking and extra diagnostic waits were removed under the original failing async config. For stronger long-term regression protection, I'd pair that replay with deterministic delay-injection unit tests, sentinel and buffer-lifetime checks, and CPU-contention stress tests.
 
 ## 3. 项目专属英文高频表达速查
 
 | 中文概念 | 地道英文表达 |
 | --- | --- |
 | 偶现时序竞态 / 海森堡 Bug | intermittent race condition / Heisenbug |
-| 观察者效应（加日志后消失） | observer effect (heavy dumps shifted execution timing) |
+| 观察者效应（加日志后消失） | observer effect (tensor dumps shifted execution timing) |
+| 固定现场请求集 + 确定性采样重放 | field-request replay benchmark with deterministic decoding |
 | 首个分叉 Token | first diverging token (avoiding downstream KV cache error propagation) |
 | 异步/阻塞分路径开关 | per-path async-versus-blocking control toggles |
 | 客户侧临时规避方案 | temporary customer workaround (kept separate from root-cause fix) |
 | CPU 后台 Staging / Padding | background CPU padding into a staging tensor |
-| 等待提前返回（队列暂时为空） | wait returned prematurely while the device queue was still empty |
+| 先行发生依赖（机制闭环） | happens-before dependency closed in code |
+| 等待提前返回（流上暂时为空） | wait returned prematurely while the device stream was still empty |
 | 撤掉诊断等待后的干净回归 | clean regression after stripping out temporary blocking and diagnostic waits |
 | 主动放大竞态窗口 | intentionally widen the race window (via fault/delay injection) |
 | 属性断言（查乱码/空回/复读） | property-based output assertions (empty, unclosed tags, repetition loops) |

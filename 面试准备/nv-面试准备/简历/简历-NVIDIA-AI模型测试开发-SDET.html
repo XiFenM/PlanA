@@ -57,7 +57,7 @@ code { font-family:"DejaVu Sans Mono","Noto Sans Mono CJK SC",monospace; font-si
 
 <section class="resume-section" aria-labelledby="s0">
   <h2 id="s0">个人概述</h2>
-  <p>具备 3 年以上软件开发经验，2024 年起从事自研非 CUDA 加速芯片上的 PyTorch、vLLM 大模型及多模态推理适配。深度参与模型上线前的精度对齐、性能基准测试、稳定性回归与跨层疑难排障，擅长结合源码、Profile／Trace、确定性重放与受控 A/B 实验，定位模型、框架、算子与运行时之间的隐性缺陷，并推动自动化验证落地。</p>
+  <p>具备 3 年以上软件开发经验，2024 年起从事自研非 CUDA 加速芯片上的 PyTorch、vLLM 大模型及多模态推理适配。深度参与模型上线前的精度对齐、性能基准测试、稳定性回归与跨层疑难排障，擅长结合源码、Profile／Trace、请求重放与受控 A/B 实验，定位模型、框架、算子与运行时之间的隐性缺陷，并推动自动化验证落地。</p>
 </section>
 
 <section class="resume-section" aria-labelledby="s1">
@@ -77,7 +77,7 @@ code { font-family:"DejaVu Sans Mono","Noto Sans Mono CJK SC",monospace; font-si
     <p class="date">2024.06 — 至今</p>
     <ul>
       <li>负责 <code>vLLM</code> 与 <code>PyTorch</code> 在自研 AI 加速芯片上的模型接入与后端适配，覆盖大语言模型及多模态模型，独立承担框架侧验收、回归用例补充与发布交付。</li>
-      <li>负责大模型推理的精度、性能与稳定性质量保障，建立静态权重审计、确定性请求重放、受控 A/B 对照与隔离微基准，排查并推动修复跨层缺陷。</li>
+      <li>负责大模型推理的精度、性能与稳定性质量保障，建立静态权重审计、现场请求集重放、受控 A/B 对照与隔离微基准，排查并推动修复跨层缺陷。</li>
       <li>负责 PyTorch 后端数据拷贝、内存布局与异步执行相关功能及契约验证，维护与算子库、Runtime 之间的调用与回退接口。</li>
       <li>协同算子、通信、Runtime 与云服务团队推进问题复现、根因定位与回归验收；支持客户部署与第三方测评，沉淀压测与排障文档。</li>
     </ul>
@@ -97,7 +97,7 @@ code { font-family:"DejaVu Sans Mono","Noto Sans Mono CJK SC",monospace; font-si
     <h3>GLM-5.3-Flash 模型推理适配、发布验收与持续优化</h3>
     <p class="date">2026.09 — 至今</p>
     <ul>
-      <li>独立负责该异构稀疏模型（KDA 线性注意力 + 稀疏 MLA + AWQ MoE）在既有 vLLM 硬件插件中的接入、权重静态审计、算子验收与发布回归；交付<strong>单机 8 卡 TP8、AWQ 4-bit／BF16</strong> 文本版并由云服务团队上线，定向回归 <strong>161 项通过</strong>，OpenCompass 单轮 AIME26（<code>temperature=0</code>）获 <strong>30/30</strong>（与 8 卡 H100 参考一致），单请求 <code>128/128</code>（开 Graph 与 replay cache）<strong>TPOT p50 为 58.39 ms</strong>（优于 70 ms 目标）。</li>
+      <li>独立负责该异构稀疏模型（KDA 线性注意力 + 稀疏 MLA + AWQ MoE）在既有 vLLM 硬件插件中的接入、权重静态审计、算子验收与发布回归；交付<strong>单机 8 卡 TP8、AWQ 4-bit／BF16</strong> 文本版并由云服务团队上线，定向回归通过，OpenCompass 单轮 AIME26（<code>temperature=0</code>）获 <strong>30/30</strong>（与 8 卡 H100 参考一致），第一版单请求 <code>128/128</code>（开 Graph 与 replay cache）<strong>TPOT p50 为 58.39 ms</strong>（优于 70 ms 目标）。</li>
       <li>修正混合 KV 计费与无效 Padding 解决两次启动 OOM，将 KDA 卷积／递推状态拆为连续池降低 Host 搬运开销，并完成 decode Graph 边界适配；通过哨兵校验与高地址占位定位两处 <code>HTTP 200</code> 下的隐蔽 NaN（高地址回绕由算子团队修复并由本人验收；warmup 污染预留空块由本人独立修复）。</li>
       <li>打通 <strong>MTP=3</strong>、原生 <strong>Prefix Cache</strong>、独立块池及 <strong>EP4</strong> 专家并行对比，并前移过滤消除 prefill 阶段 <code>aten::item</code> 同步阻塞；关闭 MTP 混批假 <code>100%</code> acceptance 故障。</li>
     </ul>
@@ -107,8 +107,8 @@ code { font-family:"DejaVu Sans Mono","Noto Sans Mono CJK SC",monospace; font-si
     <h3>vLLM V1 异步 H2D 低概率精度异常修复</h3>
     <p class="date">2026.05 — 2026.05</p>
     <ul>
-      <li>针对 <code>Qwen3-32B</code> 启用高等级异步拷贝后客户现场低概率出现的 Think 标签不闭合、乱码、空回复和重复循环，建立异常分类、确定性请求重放与分路径 Blocking／Async 控制开关；识别重 Tensor Dump 导致的<strong>观察者效应</strong>，先以阻塞 H2D 为客户提供临时规避并锁定嫌疑路径。</li>
-      <li>从首个分叉 Token 与中间 Tensor 追踪，定位原等待仅覆盖已进入设备 Stream 的任务，未覆盖后台 CPU Padding 完成与 H2D 提交前置阶段；在框架／后端层补齐 Padded Tensor 的异步标记与等待（复用既有 Runtime，无需修改）。</li>
+      <li>针对 <code>Qwen3-32B</code> 启用高等级异步拷贝后客户现场低概率出现的 Think 标签不闭合、乱码、空回复和重复循环，建立异常分类、现场请求集重放（固定采样参数）与分路径 Blocking／Async 控制开关；识别重 Tensor Dump 导致的<strong>观察者效应</strong>，先以阻塞 H2D 为客户提供临时规避并锁定嫌疑路径。</li>
+      <li>从首个分叉 Token 与中间 Tensor 追踪，定位原等待仅覆盖已进入设备 Stream 的任务，未覆盖后台 CPU Padding 完成与 H2D 提交前置阶段；在框架／后端层补齐 Padded Tensor 的异步标记与等待。</li>
       <li><strong>恢复原异步配置并撤去临时阻塞与额外诊断等待</strong>后，对 <strong>168 条现场请求连续重放 5 轮（共 840 次）</strong>未再观察到原异常（结论限定于该请求集与配置范围）。</li>
     </ul>
   </article>
@@ -118,7 +118,7 @@ code { font-family:"DejaVu Sans Mono","Noto Sans Mono CJK SC",monospace; font-si
     <p class="date">2026.10 — 2026.11</p>
     <ul>
       <li>针对 <code>.to("cpu", non_blocking=True)</code> 因非 pinned 或未 512 B 对齐被 runtime 强制同步的问题，负责 PyTorch C++ 侧异步 D2H 路径实现：分配 512 B 对齐的 pinned Host 输出（保留逻辑 shape／stride）、建立唯一持有等严格准入校验与同步回退、衔接算子团队的布局转换算子，并通过设备 <code>recordStream</code> 与 Host allocator event 保护双端缓冲区生命周期。</li>
-      <li>设计同构建 <strong>A（同步回退）／B（异步）／C（旧策略）</strong> 回归套件（同步路径显式跳过不适用断言）、<strong>32 轮</strong>设备与 Host 指针复用生命周期压测及跨 512 B／16K 分块阈值的边界微基准，识别单次 <code>event pending</code> 假阳性；在 <code>Qwen3-32B</code>（BF16、单机 <strong>TP4</strong>、async scheduling 开启）完成多并发 A/B 请求链路验证（0 失败），结合 Trace 确认等待线程迁移，并如实记录高并发正向与单并发回退的负载边界（另标记输出文本一致性为后续准出项）。</li>
+      <li>设计同构建 <strong>A（同步回退）／B（异步）／C（旧策略）</strong> 回归套件（同步路径显式跳过不适用断言）、<strong>32 轮</strong>设备与 Host 指针复用生命周期压测及跨 512 B／16K 分块阈值的边界微基准，识别单次 <code>event pending</code> 假阳性；在 <code>Qwen3-32B</code>（BF16、单机 <strong>TP4</strong>、async scheduling 开启）完成多并发 A/B 请求链路验证（0 失败），结合 Trace 确认等待线程迁移。</li>
     </ul>
   </article>
 
@@ -127,7 +127,7 @@ code { font-family:"DejaVu Sans Mono","Noto Sans Mono CJK SC",monospace; font-si
     <p class="date">2025.04 — 2025.05</p>
     <ul>
       <li>负责 <code>Qwen2.5-VL</code>、<code>Qwen3-VL</code>、<code>ERNIE 4.5-VL</code> 在 <code>vLLM</code> 中的端到端适配、算子形状单测与精度回归；针对 <code>Qwen2.5-VL-32B</code> 首次视频推理 OOM，提取真实输入 shape 单例并用显存 snapshot 定位到 <code>Conv3D</code> 内部 channels-last 重排导致小通道（<code>C=3</code>）在海量空间位置重复补齐膨胀。</li>
-      <li>重构模型侧调用保留二维展平输入并在初始化阶段预展平权重，与算子团队约定元数据接口（专用 Kernel 由算子同事实现）；视频 shape 单算子在 CPU BF16 参考下通过容差检查（<code>rtol=0.1, atol=0.05</code>）；<strong>Qwen2.5-VL-32B 的 10 个图片测例</strong>（<code>temperature=0</code>）输出 Token 与 CPU 路径 <strong>10/10 一致</strong>，联合方案使单并发平均 TTFT 从分钟级降至 <strong>5 秒以内</strong>、Conv3D cycle 占比由约 <strong>95% 降至 0.03%</strong>（32B 视频原 OOM 无基线，未执行视频模型级精度回归）。</li>
+      <li>重构模型侧调用保留二维展平输入并在初始化阶段预展平权重，与算子团队约定元数据接口（专用 Kernel 由算子同事实现）；视频 shape 单算子在 CPU BF16 参考下通过容差检查（<code>rtol=0.1, atol=0.05</code>）；<strong>Qwen2.5-VL-32B 的 10 个图片测例</strong>（<code>temperature=0</code>）输出 Token 与 CPU 路径 <strong>10/10 一致</strong>，联合方案使单并发平均 TTFT 从分钟级降至 <strong>5 秒以内</strong>、Conv3D cycle 占比由约 <strong>95% 降至 0.03%</strong>。</li>
     </ul>
   </article>
 </section>
