@@ -1,0 +1,1133 @@
+{
+  "recordingId": "interview-nvidia-recording-01",
+  "comparedAt": "2026-12-07T08:31:47.532Z",
+  "sourceFiles": [
+    {
+      "path": "outputs/managed/interview-video-analysis/transcripts/interview-nvidia-recording-01.qwen-asr-indexed.json",
+      "sha256": "0f5e07162312ded8fa3e64d15866c6f7932902c6be8ecfb2c75aca7f8b00b08d"
+    },
+    {
+      "path": "outputs/managed/interview-video-analysis/analysis/understand-nvidia-hydrogen-stream-20261207-retry.audio.md",
+      "sha256": "032ce3d3471551b7e919d16cbf28dfb62dc2d6ae76097a392a6b340f2646d5b6"
+    },
+    {
+      "path": "outputs/managed/interview-video-analysis/reports/interview-nvidia-recording-01-analysis.md",
+      "sha256": "9e2b1f4b20be2c60f8bb29d7ed10e0fecb32702088f88939e024fdc1296fb21a"
+    },
+    {
+      "path": "outputs/managed/interview-video-analysis/analysis/interview-nvidia-recording-01.technical-audit.md",
+      "sha256": "46d7858c3369602c692db1e905c2ba0de467bda0c370e1ae073cc053d562c130"
+    },
+    {
+      "path": "outputs/managed/interview-video-analysis/analysis/interview-nvidia-recording-01.local-evidence.json",
+      "sha256": "cb89eaf993fc3eee08f8e5a1a3d86f145a580eb475efb5c9c8b62f6ef4988a38"
+    },
+    {
+      "path": "outputs/managed/interview-video-analysis/transcripts/interview-nvidia-recording-01.local-asr-timed.json",
+      "sha256": "f0003d4a35fbf8d91118c9911d48beb167c0a1d3b18501ba487a95b85427e138"
+    },
+    {
+      "path": "outputs/managed/interview-video-analysis/transcripts/interview-nvidia-recording-01.paraformer-timed.json",
+      "sha256": "256bac53140bad25d628f49488f707ec24d76cf12d394ccef306193a58dda89c"
+    }
+  ],
+  "inputs": "Qwen received ten successive audio segments; Hydrogen received the full audio file and a neutral prompt without any ASR or prior report.",
+  "models": [
+    "qwen/qwen-audio-3.1-asr-flash",
+    "google/gemini-4-hydrogen"
+  ],
+  "format": "Zero-based UTF-16 code unit text ranges, end exclusive. Qwen times are source audio chunk windows, local L IDs use shorter real sample windows. Exact quotes verify model output only.",
+  "classifications": {
+    "S": "相互支持",
+    "A": "补充线索",
+    "D": "读法或解释有差异",
+    "U": "证据仍有限"
+  },
+  "classificationCounts": {
+    "S": 22,
+    "A": 5,
+    "D": 5,
+    "U": 7
+  },
+  "questionCount": 17,
+  "checkCount": 39,
+  "questions": [
+    {
+      "questionId": "Q1",
+      "topic": "测试与评测工作预期",
+      "checks": [
+        {
+          "id": "C01",
+          "classification": "S",
+          "topic": "开场已在讨论工作",
+          "localWindow": "L001",
+          "qwen": {
+            "quote": "最基本的一些API call是不是都OK",
+            "paragraphIds": [
+              "P001"
+            ],
+            "segmentIndex": 1,
+            "globalStartChar": 38,
+            "globalEndChar": 58,
+            "segmentStartChar": 38,
+            "segmentEndChar": 58
+          },
+          "gemini": {
+            "quote": "检查基本功能",
+            "section": "Q1（00:00–01:08）：工作内容预期确认",
+            "startChar": 2723,
+            "endChar": 2729,
+            "claimType": "audio-summary"
+          },
+          "assessment": "两者都从拉起环境后的调用检查和评测谈起。录音没有岗位介绍的完整开头，不能由文件名推断官方职衔。"
+        },
+        {
+          "id": "C02",
+          "classification": "S",
+          "topic": "为什么愿意做测试",
+          "localWindow": "L004",
+          "qwen": {
+            "quote": "测试方面的工作其实我觉得可能是更加重要的",
+            "paragraphIds": [
+              "P001"
+            ],
+            "segmentIndex": 1,
+            "globalStartChar": 258,
+            "globalEndChar": 278,
+            "segmentStartChar": 258,
+            "segmentEndChar": 278
+          },
+          "gemini": {
+            "quote": "工作比以前更重要",
+            "section": "Q1（00:00–01:08）：工作内容预期确认",
+            "startChar": 2857,
+            "endChar": 2865,
+            "claimType": "audio-summary"
+          },
+          "assessment": "候选人给出的理由与 Agent 普及、能力边界有关，可以在下次回答中进一步接上真实回归案例。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q2",
+      "topic": "开源框架和团队职责",
+      "checks": [
+        {
+          "id": "C03",
+          "classification": "S",
+          "topic": "框架适配的边界",
+          "localWindow": "L011",
+          "qwen": {
+            "quote": "做了个Adapter这一层是吧",
+            "paragraphIds": [
+              "P003"
+            ],
+            "segmentIndex": 1,
+            "globalStartChar": 759,
+            "globalEndChar": 774,
+            "segmentStartChar": 759,
+            "segmentEndChar": 774
+          },
+          "gemini": {
+            "quote": "做了一层 `adapter`",
+            "section": "Q2（01:08–02:40）：自研芯片上的 vLLM 硬件插件与适配项目",
+            "startChar": 3229,
+            "endChar": 3243,
+            "claimType": "audio-summary"
+          },
+          "assessment": "面试官用 adapter 概括接入位置，候选人确认，框架职责包括跑通和精度、稳定性、性能排查。"
+        },
+        {
+          "id": "C04",
+          "classification": "S",
+          "topic": "运行时与上线的分工",
+          "localWindow": "L014",
+          "qwen": {
+            "quote": "云服务团队然后也去承担最后那个模模型部署上面的工作",
+            "paragraphIds": [
+              "P003"
+            ],
+            "segmentIndex": 1,
+            "globalStartChar": 986,
+            "globalEndChar": 1011,
+            "segmentStartChar": 986,
+            "segmentEndChar": 1011
+          },
+          "gemini": {
+            "quote": "最终模型部署上线到云服务由云服务团队承担",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 3482,
+            "endChar": 3502,
+            "claimType": "audio-summary"
+          },
+          "assessment": "个人负责框架适配，算子与运行时同事提供支持，云服务团队执行最终部署。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q3",
+      "topic": "稀疏 MLA、KDA 与缓存布局",
+      "checks": [
+        {
+          "id": "C05",
+          "classification": "A",
+          "topic": "320B 总参、18B 激活",
+          "localWindow": "L015",
+          "qwen": {
+            "quote": "总参总参数量是320B，然后它激活是嗯是18B",
+            "paragraphIds": [
+              "P003"
+            ],
+            "segmentIndex": 1,
+            "globalStartChar": 1050,
+            "globalEndChar": 1073,
+            "segmentStartChar": 1050,
+            "segmentEndChar": 1073
+          },
+          "gemini": {
+            "quote": "总参数量 `320B`，激活参数量 `18B`",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 3550,
+            "endChar": 3573,
+            "claimType": "audio-summary"
+          },
+          "assessment": "两份新材料澄清本地‘118B／十八 B’歧义，正式复盘采用 18B。官方模型卡可核查模型规格。"
+        },
+        {
+          "id": "C06",
+          "classification": "S",
+          "topic": "每层状态池的拆分",
+          "localWindow": "L032",
+          "qwen": {
+            "quote": "一共有 34 层的 KDA",
+            "paragraphIds": [
+              "P008"
+            ],
+            "segmentIndex": 2,
+            "globalStartChar": 2386,
+            "globalEndChar": 2399,
+            "segmentStartChar": 726,
+            "segmentEndChar": 739
+          },
+          "gemini": {
+            "quote": "34 层 KDA",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 4549,
+            "endChar": 4557,
+            "claimType": "audio-summary"
+          },
+          "assessment": "候选人说按 34 个 KDA 层独立分配，并在层内分别组织卷积尾部和递推矩阵。原话和官方层配置相容，未取得插件源码和加速比。"
+        },
+        {
+          "id": "C07",
+          "classification": "U",
+          "topic": "回退时的 checkpoint",
+          "localWindow": "L024",
+          "qwen": {
+            "quote": "能够使它回退的话，我们就要去保存每一次的 checkpoint",
+            "paragraphIds": [
+              "P006"
+            ],
+            "segmentIndex": 2,
+            "globalStartChar": 1782,
+            "globalEndChar": 1813,
+            "segmentStartChar": 122,
+            "segmentEndChar": 153
+          },
+          "gemini": {
+            "quote": "为支持回退（rollback），需保存每一步的 checkpoint",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 4110,
+            "endChar": 4144,
+            "claimType": "audio-summary"
+          },
+          "assessment": "录音提到回退要用快照。具体策略、频率及是否每一步均永久保留不清楚。普通 Attention 的历史 KV 与 MLA 的压缩缓存也不能假定布局相同。"
+        },
+        {
+          "id": "C08",
+          "classification": "U",
+          "topic": "view 与慢 copy",
+          "localWindow": "L030",
+          "qwen": {
+            "quote": "走到一个很慢的一个 copy 路径去了",
+            "paragraphIds": [
+              "P007"
+            ],
+            "segmentIndex": 2,
+            "globalStartChar": 2292,
+            "globalEndChar": 2311,
+            "segmentStartChar": 632,
+            "segmentEndChar": 651
+          },
+          "gemini": {
+            "quote": "走到一条很慢的 copy 路径",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 4462,
+            "endChar": 4477,
+            "claimType": "audio-summary"
+          },
+          "assessment": "这是特定后端的自述。view 本身可共享存储，慢路径需要通过输入 stride 和 profiler 验证。"
+        },
+        {
+          "id": "C09",
+          "classification": "D",
+          "topic": "MLA 物理缓存不能照搬普通 KV",
+          "localWindow": "L025",
+          "qwen": {
+            "quote": "MLA 它是一个类似于正常的 full attention",
+            "paragraphIds": [
+              "P006"
+            ],
+            "segmentIndex": 2,
+            "globalStartChar": 1848,
+            "globalEndChar": 1877,
+            "segmentStartChar": 188,
+            "segmentEndChar": 217
+          },
+          "gemini": {
+            "quote": "每个 token 均需保存对应的 K 和 V 向量",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 3977,
+            "endChar": 4002,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "Qwen 保留了“类似”及按位置留存的意思。Gemini 把普通 K/V 的具体形态一并归给 MLA；MLA 可以缓存低秩表示，需区分按位置增长与实际存储内容。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q4",
+      "topic": "AWQ 与 INT4 选型",
+      "checks": [
+        {
+          "id": "C10",
+          "classification": "S",
+          "topic": "量化方法与硬件格式",
+          "localWindow": "L038",
+          "qwen": {
+            "quote": "按照我们实际的这数据集上面的那个呃激活值",
+            "paragraphIds": [
+              "P009"
+            ],
+            "segmentIndex": 2,
+            "globalStartChar": 2851,
+            "globalEndChar": 2871,
+            "segmentStartChar": 1191,
+            "segmentEndChar": 1211
+          },
+          "gemini": {
+            "quote": "根据实际校准数据集的**激活值**判断权重重要性",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 4928,
+            "endChar": 4952,
+            "claimType": "audio-summary"
+          },
+          "assessment": "保留基于激活统计选择 AWQ 的理由。FP8、FP4 是数值格式，是否利用校准另取决于量化方案。"
+        },
+        {
+          "id": "C11",
+          "classification": "A",
+          "topic": "单机上下文的口述数字",
+          "localWindow": "L043",
+          "qwen": {
+            "quote": "在一台机器里面就可以直接去呃那个吞吐呃1兆上下文",
+            "paragraphIds": [
+              "P011"
+            ],
+            "segmentIndex": 3,
+            "globalStartChar": 3298,
+            "globalEndChar": 3322,
+            "segmentStartChar": 8,
+            "segmentEndChar": 32
+          },
+          "gemini": {
+            "quote": "单机直接吞吐 1M（一兆）上下文",
+            "section": "Q3（02:40–10:00）：GRM 5.3 Flash [待回听] 混合架构适配与 AWQ INT4 量化",
+            "startChar": 5201,
+            "endChar": 5217,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "新结果让‘一兆’有可引用的文字。收录为单机上下文容量的自述；没有卡数、输入输出长度、并发与日志支持‘已实测达到 1M’。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q5",
+      "topic": "求职方向与岗位动机",
+      "checks": [
+        {
+          "id": "C12",
+          "classification": "S",
+          "topic": "求职动机和经验范围",
+          "localWindow": "L054",
+          "qwen": {
+            "quote": "可能可以更全面的了解整个 LLM 的生态",
+            "paragraphIds": [
+              "P013"
+            ],
+            "segmentIndex": 3,
+            "globalStartChar": 4081,
+            "globalEndChar": 4101,
+            "segmentStartChar": 791,
+            "segmentEndChar": 811
+          },
+          "gemini": {
+            "quote": "更全面地接触整个 `LLM` 生态",
+            "section": "Q4（10:00–12:55）：在面公司与职业方向偏好",
+            "startChar": 5647,
+            "endChar": 5664,
+            "claimType": "audio-summary"
+          },
+          "assessment": "保留框架岗位的技术延续性，以及通过这份工作拓宽生态视野的意愿。其他公司的进度按当时自述。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q6",
+      "topic": "英语自我介绍",
+      "checks": [
+        {
+          "id": "C13",
+          "classification": "A",
+          "topic": "英文自介的信息",
+          "localWindow": "L059",
+          "qwen": {
+            "quote": "operator teams, cloud teams, and sometimes customers",
+            "paragraphIds": [
+              "P014"
+            ],
+            "segmentIndex": 3,
+            "globalStartChar": 4547,
+            "globalEndChar": 4599,
+            "segmentStartChar": 1257,
+            "segmentEndChar": 1309
+          },
+          "gemini": {
+            "quote": "work closely with operator teams, cloud teams, and sometimes customers",
+            "section": "Q5（12:55–14:15）：英文能力评估与自我介绍",
+            "startChar": 6131,
+            "endChar": 6201,
+            "claimType": "audio-summary"
+          },
+          "assessment": "新材料补清跨团队协作和 accuracy、stability、performance 的表达。Gemini 对时态与语法的整理不当作逐字原话或发音评分。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q7",
+      "topic": "笔试及 get movie title(s) 回顾",
+      "checks": [
+        {
+          "id": "C14",
+          "classification": "S",
+          "topic": "题名和得分的来源",
+          "localWindow": "L065",
+          "qwen": {
+            "quote": "Get movie title",
+            "paragraphIds": [
+              "P016"
+            ],
+            "segmentIndex": 4,
+            "globalStartChar": 5005,
+            "globalEndChar": 5020,
+            "segmentStartChar": 89,
+            "segmentEndChar": 104
+          },
+          "gemini": {
+            "quote": "Get Movie Title",
+            "section": "Q6（14:15–17:40）：前序笔试复盘与后端工程边界确认",
+            "startChar": 6525,
+            "endChar": 6540,
+            "claimType": "audio-summary"
+          },
+          "assessment": "题名和该题未得分的问答更清楚。缺少笔试题面、提交代码和评测反馈，无法归因为漏分页、排序或某个语法错误。"
+        },
+        {
+          "id": "C15",
+          "classification": "U",
+          "topic": "写代码与做题的差别",
+          "localWindow": "L063",
+          "qwen": {
+            "quote": "业务上面代码比较多一点",
+            "paragraphIds": [
+              "P015"
+            ],
+            "segmentIndex": 3,
+            "globalStartChar": 4885,
+            "globalEndChar": 4896,
+            "segmentStartChar": 1595,
+            "segmentEndChar": 1606
+          },
+          "gemini": {
+            "quote": "手写算法题较少",
+            "section": "Q6（14:15–17:40）：前序笔试复盘与后端工程边界确认",
+            "startChar": 6391,
+            "endChar": 6398,
+            "claimType": "audio-summary"
+          },
+          "assessment": "原文先强调一直写代码，再解释业务代码、脱离辅助工具做题的熟悉度。不能把一题表现概括为普遍工程编码能力退化。"
+        },
+        {
+          "id": "C16",
+          "classification": "U",
+          "topic": "第二个编码工具仍不确定",
+          "localWindow": "L064",
+          "qwen": {
+            "quote": "类似于 Codex、 Code",
+            "paragraphIds": [
+              "P016"
+            ],
+            "segmentIndex": 4,
+            "globalStartChar": 4931,
+            "globalEndChar": 4946,
+            "segmentStartChar": 15,
+            "segmentEndChar": 30
+          },
+          "gemini": {
+            "quote": "`Claude Code`（音似 `claudecode`）",
+            "section": "Q6（14:15–17:40）：前序笔试复盘与后端工程边界确认",
+            "startChar": 6433,
+            "endChar": 6463,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "Codex 有直接提及，另一个产品只能记录为候选。日常接受 AI 辅助也不能单独证明手写能力普遍退化。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q8",
+      "topic": "REST API 与后端经验",
+      "checks": [
+        {
+          "id": "C17",
+          "classification": "A",
+          "topic": "后端示例与回答归属",
+          "localWindow": "L072",
+          "qwen": {
+            "quote": "FastAPI，我 host 一个后端",
+            "paragraphIds": [
+              "P017"
+            ],
+            "segmentIndex": 4,
+            "globalStartChar": 5536,
+            "globalEndChar": 5555,
+            "segmentStartChar": 620,
+            "segmentEndChar": 639
+          },
+          "gemini": {
+            "quote": "Python `FastAPI` host 后端并暴露 API",
+            "section": "Q6（14:15–17:40）：前序笔试复盘与后端工程边界确认",
+            "startChar": 6761,
+            "endChar": 6792,
+            "claimType": "audio-summary"
+          },
+          "assessment": "FastAPI 是面试官举的服务端例子；候选人有 REST API 使用、数据开发和质量检查经历，明确说这类对外提供接口的服务未做过。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q9",
+      "topic": "从请求到第一个可见输出",
+      "checks": [
+        {
+          "id": "C18",
+          "classification": "S",
+          "topic": "模板、分词及 IPC",
+          "localWindow": "L083",
+          "qwen": {
+            "quote": "token ID 还有采样参数给发送给那个我们后面后台",
+            "paragraphIds": [
+              "P019"
+            ],
+            "segmentIndex": 4,
+            "globalStartChar": 6289,
+            "globalEndChar": 6316,
+            "segmentStartChar": 1373,
+            "segmentEndChar": 1400
+          },
+          "gemini": {
+            "quote": "通过**进程间通信（IPC）**将 `token IDs` 与采样参数发往后台",
+            "section": "Q7（17:40–22:00）：vLLM 单条请求端到端处理全流程",
+            "startChar": 7227,
+            "endChar": 7266,
+            "claimType": "audio-summary"
+          },
+          "assessment": "输入处理、跨进程交接、调度、执行和结果回传均由候选人讲到。Engine Core / vLLM 拼写按上下文校准。"
+        },
+        {
+          "id": "C19",
+          "classification": "S",
+          "topic": "结构化输出是可选分支",
+          "localWindow": "L084",
+          "qwen": {
+            "quote": "它是否需要先 JSON template，JSON schema",
+            "paragraphIds": [
+              "P020"
+            ],
+            "segmentIndex": 4,
+            "globalStartChar": 6370,
+            "globalEndChar": 6402,
+            "segmentStartChar": 1454,
+            "segmentEndChar": 1486
+          },
+          "gemini": {
+            "quote": "若请求带 `json_schema` 约束",
+            "section": "Q7（17:40–22:00）：vLLM 单条请求端到端处理全流程",
+            "startChar": 7333,
+            "endChar": 7354,
+            "claimType": "audio-summary"
+          },
+          "assessment": "现场有条件判断，不能写成每个普通请求都要编译 schema。是否 chunked 也取决于配置与调度预算。"
+        },
+        {
+          "id": "C20",
+          "classification": "U",
+          "topic": "首 token 与用户看到的文字",
+          "localWindow": "L094",
+          "qwen": {
+            "quote": "从GPU上然后再去把这个Token ID再拷贝到CPU上",
+            "paragraphIds": [
+              "P022"
+            ],
+            "segmentIndex": 5,
+            "globalStartChar": 7173,
+            "globalEndChar": 7201,
+            "segmentStartChar": 655,
+            "segmentEndChar": 683
+          },
+          "gemini": {
+            "quote": "最终输出给用户（即第一个 token）",
+            "section": "Q7（17:40–22:00）：vLLM 单条请求端到端处理全流程",
+            "startChar": 7932,
+            "endChar": 7951,
+            "claimType": "audio-summary"
+          },
+          "assessment": "保留原答中的 token ID 回传。补 detokenize 和流式交付属于复盘完善项，模型对流程的高评价不能代替版本或实现核查。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q10",
+      "topic": "Prefill/Decode 分离及状态交接",
+      "checks": [
+        {
+          "id": "C21",
+          "classification": "S",
+          "topic": "保活与交接",
+          "localWindow": "L099",
+          "qwen": {
+            "quote": "这个时候是不能直接归还，因为它是是需要把它锁定",
+            "paragraphIds": [
+              "P023"
+            ],
+            "segmentIndex": 5,
+            "globalStartChar": 7541,
+            "globalEndChar": 7564,
+            "segmentStartChar": 1023,
+            "segmentEndChar": 1046
+          },
+          "gemini": {
+            "quote": "锁定并**延迟释放（delayed release）**",
+            "section": "Q8（22:00–28:35）：PD 分离机制与 AGG/Disagg 适用场景",
+            "startChar": 8205,
+            "endChar": 8233,
+            "claimType": "audio-summary"
+          },
+          "assessment": "两路都保留预留目标、推送/拉取、完成通知、消费前等待。已解释生命周期，不证明本人实现过每种 connector。"
+        },
+        {
+          "id": "C22",
+          "classification": "D",
+          "topic": "首 token 在哪一端采样",
+          "localWindow": "L097",
+          "qwen": {
+            "quote": "可能不就不做那个最后一那个直接的采样了",
+            "paragraphIds": [
+              "P023"
+            ],
+            "segmentIndex": 5,
+            "globalStartChar": 7464,
+            "globalEndChar": 7483,
+            "segmentStartChar": 946,
+            "segmentEndChar": 965
+          },
+          "gemini": {
+            "quote": "P 节点完成最后一个 chunk 的 prefill 后不做采样",
+            "section": "Q8（22:00–28:35）：PD 分离机制与 AGG/Disagg 适用场景",
+            "startChar": 8170,
+            "endChar": 8202,
+            "claimType": "audio-summary"
+          },
+          "assessment": "Qwen 保留了试探性措辞，Gemini 写成确定流程。首 token 的产生位置和交接是否落在 TTFT 关键路径取决于部署。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q11",
+      "topic": "用户如何选混部与分离",
+      "checks": [
+        {
+          "id": "C23",
+          "classification": "S",
+          "topic": "TTFT、尾部 ITL 与离线负载",
+          "localWindow": "L113",
+          "qwen": {
+            "quote": "不一定能够优化TTF",
+            "paragraphIds": [
+              "P027"
+            ],
+            "segmentIndex": 6,
+            "globalStartChar": 8829,
+            "globalEndChar": 8839,
+            "segmentStartChar": 637,
+            "segmentEndChar": 647
+          },
+          "gemini": {
+            "quote": "不一定能降低 TTFT",
+            "section": "Q8（22:00–28:35）：PD 分离机制与 AGG/Disagg 适用场景",
+            "startChar": 8729,
+            "endChar": 8740,
+            "claimType": "audio-summary"
+          },
+          "assessment": "是候选人在面试官给出可能判断后补充条件。保留排队、传输和 decode 干扰，是否改善高分位要压测。"
+        },
+        {
+          "id": "C24",
+          "classification": "D",
+          "topic": "‘蹦 token’与负载假设",
+          "localWindow": "L119",
+          "qwen": {
+            "quote": "不会存在这种呃蹦Token的这种情况",
+            "paragraphIds": [
+              "P028"
+            ],
+            "segmentIndex": 6,
+            "globalStartChar": 9189,
+            "globalEndChar": 9207,
+            "segmentStartChar": 997,
+            "segmentEndChar": 1015
+          },
+          "gemini": {
+            "quote": "并发相对平稳",
+            "section": "Q8（22:00–28:35）：PD 分离机制与 AGG/Disagg 适用场景",
+            "startChar": 9047,
+            "endChar": 9053,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "Qwen 这里描述用户看到的出字是否平滑。没有证据把‘并发平稳’列成候选人明说的前提，也无法由此推断发生了 OOM。"
+        },
+        {
+          "id": "C25",
+          "classification": "S",
+          "topic": "选择混部的例子",
+          "localWindow": "L119",
+          "qwen": {
+            "quote": "离线处理文档的话",
+            "paragraphIds": [
+              "P028"
+            ],
+            "segmentIndex": 6,
+            "globalStartChar": 9237,
+            "globalEndChar": 9245,
+            "segmentStartChar": 1045,
+            "segmentEndChar": 1053
+          },
+          "gemini": {
+            "quote": "离线文档批处理",
+            "section": "Q8（22:00–28:35）：PD 分离机制与 AGG/Disagg 适用场景",
+            "startChar": 9148,
+            "endChar": 9155,
+            "claimType": "audio-summary"
+          },
+          "assessment": "候选人举离线作业可考虑混部，结尾强调看具体情况测试。尚无同负载下对两种部署的优劣测量。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q12",
+      "topic": "已有算子优化 Skill",
+      "checks": [
+        {
+          "id": "C26",
+          "classification": "S",
+          "topic": "现有算子优化能力",
+          "localWindow": "L128",
+          "qwen": {
+            "quote": "我们会给它一个容器",
+            "paragraphIds": [
+              "P030"
+            ],
+            "segmentIndex": 7,
+            "globalStartChar": 9791,
+            "globalEndChar": 9800,
+            "segmentStartChar": 63,
+            "segmentEndChar": 72
+          },
+          "gemini": {
+            "quote": "带**算子单元测试**与 **profiling 反馈**的开发容器",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 9479,
+            "endChar": 9513,
+            "claimType": "audio-summary"
+          },
+          "assessment": "候选人此前就讲到已有算子库、经验、容器、单测与 profile 迭代，不能把原回答压缩为只有提示词。"
+        },
+        {
+          "id": "C27",
+          "classification": "A",
+          "topic": "现有封装与品牌",
+          "localWindow": "L131",
+          "qwen": {
+            "quote": "把这些能力就是包装成一个 skill 的",
+            "paragraphIds": [
+              "P031"
+            ],
+            "segmentIndex": 7,
+            "globalStartChar": 10127,
+            "globalEndChar": 10147,
+            "segmentStartChar": 399,
+            "segmentEndChar": 419
+          },
+          "gemini": {
+            "quote": "封装成了一个 `skill`",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 9672,
+            "endChar": 9686,
+            "claimType": "audio-summary"
+          },
+          "assessment": "Qwen 转出面试官举 Codex 例子，Gemini 也归入本地 coding agent + Skill。可确认封装形态；内部工具/版本没有独立资料。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q13",
+      "topic": "团队级算子优化系统设计",
+      "checks": [
+        {
+          "id": "C28",
+          "classification": "S",
+          "topic": "已做经历与题目假设",
+          "localWindow": "L140",
+          "qwen": {
+            "quote": "没有那个那个 Agent 真整整个 Agent 落地的经验",
+            "paragraphIds": [
+              "P033"
+            ],
+            "segmentIndex": 7,
+            "globalStartChar": 10782,
+            "globalEndChar": 10811,
+            "segmentStartChar": 1054,
+            "segmentEndChar": 1083
+          },
+          "gemini": {
+            "quote": "没有完整 Agent 落地的经验",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 9939,
+            "endChar": 9955,
+            "claimType": "audio-summary"
+          },
+          "assessment": "后面的系统方案是现场设想。面试官用 10 人、2 人举例说明批量处理常规任务，并非证实的人员安排。"
+        },
+        {
+          "id": "C29",
+          "classification": "S",
+          "topic": "两次要求讲整体工程",
+          "localWindow": "L146",
+          "qwen": {
+            "quote": "我现在问你的是一个工程问题",
+            "paragraphIds": [
+              "P034"
+            ],
+            "segmentIndex": 7,
+            "globalStartChar": 11214,
+            "globalEndChar": 11227,
+            "segmentStartChar": 1486,
+            "segmentEndChar": 1499
+          },
+          "gemini": {
+            "quote": "先跳过这些存储细节，先从框架层面把整体怎么做拉出来",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 10180,
+            "endChar": 10205,
+            "claimType": "audio-summary"
+          },
+          "assessment": "对方在知识可用的假设下要求搭服务，Qwen 下一片又记录‘先框架上给我拉’。这是原报告把系统设计列为第一优先级的直接依据。"
+        },
+        {
+          "id": "C30",
+          "classification": "D",
+          "topic": "交付依据与已定义的验收门槛",
+          "localWindow": "L161",
+          "qwen": {
+            "quote": "根据一些他的嗯他的 benchmark 结果测试结果和一些 profile 的情况，然后进行一个嗯进行一个结果交付",
+            "paragraphIds": [
+              "P037"
+            ],
+            "segmentIndex": 8,
+            "globalStartChar": 12146,
+            "globalEndChar": 12203,
+            "segmentStartChar": 865,
+            "segmentEndChar": 922
+          },
+          "gemini": {
+            "quote": "以 benchmark 测试结果和 profiling 指标达标作为最终结果交付的依据",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 10416,
+            "endChar": 10459,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "说到按测试与 profile 交付是现场内容；量化验收阈值、资源预算、停止与异常接手规则是应补的设计，录音未给出具体值。"
+        },
+        {
+          "id": "C31",
+          "classification": "U",
+          "topic": "Git 与数据库的争论",
+          "localWindow": "L153",
+          "qwen": {
+            "quote": "每次修改之后我们要去把整个数据库进行重新洗一遍",
+            "paragraphIds": [
+              "P035"
+            ],
+            "segmentIndex": 8,
+            "globalStartChar": 11634,
+            "globalEndChar": 11657,
+            "segmentStartChar": 353,
+            "segmentEndChar": 376
+          },
+          "gemini": {
+            "quote": "数据库每次修改需重新刷写构建",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 10132,
+            "endChar": 10146,
+            "claimType": "audio-summary"
+          },
+          "assessment": "两者均转述了这项担忧。能否局部更新取决于索引设计，不必将整库重建视作必然。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q14",
+      "topic": "固定显存下增加 token 容量",
+      "checks": [
+        {
+          "id": "C32",
+          "classification": "S",
+          "topic": "同显存可用的手段",
+          "localWindow": "L164",
+          "qwen": {
+            "quote": "可以省下一部分显存",
+            "paragraphIds": [
+              "P038"
+            ],
+            "segmentIndex": 8,
+            "globalStartChar": 12457,
+            "globalEndChar": 12466,
+            "segmentStartChar": 1176,
+            "segmentEndChar": 1185
+          },
+          "gemini": {
+            "quote": "压缩权重体积，腾出显存",
+            "section": "Q10（38:45–40:00）：相同显存容纳更多 Token 的优化手段",
+            "startChar": 10684,
+            "endChar": 10695,
+            "claimType": "audio-summary"
+          },
+          "assessment": "实际讲到了权重量化、KV 量化和 CPU/远端卸载。‘加机器’另列为扩容，不能算固定总显存下的收益。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q15",
+      "topic": "单请求 KV cache 公式",
+      "checks": [
+        {
+          "id": "C33",
+          "classification": "S",
+          "topic": "普通 KV 的各项因子",
+          "localWindow": "L175",
+          "qwen": {
+            "quote": "如果它是 G Q A M Q A 的话",
+            "paragraphIds": [
+              "P040"
+            ],
+            "segmentIndex": 9,
+            "globalStartChar": 13306,
+            "globalEndChar": 13325,
+            "segmentStartChar": 589,
+            "segmentEndChar": 608
+          },
+          "gemini": {
+            "quote": "多个 Query head 共享一个 KV head",
+            "section": "Q11（40:00–43:05）：KV Cache 显存增长原因及单条请求显存估算",
+            "startChar": 11248,
+            "endChar": 11274,
+            "claimType": "audio-summary"
+          },
+          "assessment": "回答包含序列长度、层数、KV heads、head dim 与 dtype，也提及量化 scale；使用 KV heads 而非 query heads 的理由可保留。"
+        },
+        {
+          "id": "C34",
+          "classification": "U",
+          "topic": "‘2×2’的含义",
+          "localWindow": "L177",
+          "qwen": {
+            "quote": "KV KV 是两份，2×2",
+            "paragraphIds": [
+              "P041"
+            ],
+            "segmentIndex": 9,
+            "globalStartChar": 13546,
+            "globalEndChar": 13559,
+            "segmentStartChar": 829,
+            "segmentEndChar": 842
+          },
+          "gemini": {
+            "quote": "疑似口误",
+            "section": "Q11（40:00–43:05）：KV Cache 显存增长原因及单条请求显存估算",
+            "startChar": 11373,
+            "endChar": 11377,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "两路能定位这段连读，但不能证明候选人最后把容量多算一倍。板书时明确 K/V 两份与 BF16 每元素 2 字节的两个独立因子。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q16",
+      "topic": "偶发乱码排查",
+      "checks": [
+        {
+          "id": "C35",
+          "classification": "S",
+          "topic": "先找异常 step 再逐层",
+          "localWindow": "L185",
+          "qwen": {
+            "quote": "然后再从层然后定位到算子",
+            "paragraphIds": [
+              "P043"
+            ],
+            "segmentIndex": 9,
+            "globalStartChar": 14279,
+            "globalEndChar": 14291,
+            "segmentStartChar": 1562,
+            "segmentEndChar": 1574
+          },
+          "gemini": {
+            "quote": "仅在该异常 step 中，逐层打印或导出激活值",
+            "section": "Q12（43:05–44:25）：推理调试中“乱码”问题的排查路径",
+            "startChar": 12021,
+            "endChar": 12044,
+            "claimType": "audio-summary"
+          },
+          "assessment": "先 step、再层、再算子的顺序已有直接证据，也提到了全量 dump 的体积问题。"
+        },
+        {
+          "id": "C36",
+          "classification": "D",
+          "topic": "‘逐层’与‘二分’",
+          "localWindow": "L183",
+          "qwen": {
+            "quote": "去一层一层去看",
+            "paragraphIds": [
+              "P042"
+            ],
+            "segmentIndex": 9,
+            "globalStartChar": 14104,
+            "globalEndChar": 14111,
+            "segmentStartChar": 1387,
+            "segmentEndChar": 1394
+          },
+          "gemini": {
+            "quote": "两级二分/定位",
+            "section": "Q12（43:05–44:25）：推理调试中“乱码”问题的排查路径",
+            "startChar": 11872,
+            "endChar": 11879,
+            "claimType": "model-interpretation-or-uncertainty"
+          },
+          "assessment": "逐层/逐算子比对有依据，‘已使用二分算法’缺乏依据。NaN/Inf 是个人排障假设，还应检查 token ID、采样和输出解码。"
+        }
+      ]
+    },
+    {
+      "questionId": "Q17",
+      "topic": "Skill 和托管工作流的反问与告别",
+      "checks": [
+        {
+          "id": "C37",
+          "classification": "S",
+          "topic": "谁提出托管和自动触发",
+          "localWindow": "L193",
+          "qwen": {
+            "quote": "比如说定时跑，定时跑，或者是说有工程中工程去触发",
+            "paragraphIds": [
+              "P045"
+            ],
+            "segmentIndex": 10,
+            "globalStartChar": 15001,
+            "globalEndChar": 15025,
+            "segmentStartChar": 498,
+            "segmentEndChar": 522
+          },
+          "gemini": {
+            "quote": "通过**定时跑**或**工程事件触发**无人值守运行",
+            "section": "Q13（44:25–48:24）：反问环节与团队 Agent 理念回应",
+            "startChar": 12686,
+            "endChar": 12712,
+            "claimType": "audio-summary"
+          },
+          "assessment": "属于候选人反问后面试官介绍的目标；不是候选人在前一道设计题中已给出的调度方案。"
+        },
+        {
+          "id": "C38",
+          "classification": "S",
+          "topic": "固定脚本、按需用模型与人工看结果",
+          "localWindow": "L197",
+          "qwen": {
+            "quote": "该用代码的地方我就用代码",
+            "paragraphIds": [
+              "P046"
+            ],
+            "segmentIndex": 10,
+            "globalStartChar": 15334,
+            "globalEndChar": 15346,
+            "segmentStartChar": 831,
+            "segmentEndChar": 843
+          },
+          "gemini": {
+            "quote": "将流程中稳定固定的部分直接写成代码",
+            "section": "Q13（44:25–48:24）：反问环节与团队 Agent 理念回应",
+            "startChar": 12480,
+            "endChar": 12497,
+            "claimType": "audio-summary"
+          },
+          "assessment": "面试官说明 token 成本、稳定性与末端人工 review；保留这个岗位工作方式的口头线索。"
+        },
+        {
+          "id": "C39",
+          "classification": "S",
+          "topic": "人力数字是设问",
+          "localWindow": "L138",
+          "qwen": {
+            "quote": "如果我举个例子啊，现在让你干这件事情了",
+            "paragraphIds": [
+              "P033"
+            ],
+            "segmentIndex": 7,
+            "globalStartChar": 10742,
+            "globalEndChar": 10761,
+            "segmentStartChar": 1014,
+            "segmentEndChar": 1033
+          },
+          "gemini": {
+            "quote": "例如公司有 10 个算子工程师",
+            "section": "Q9（28:35–38:45）：Agent / Harness 实践与工程化架构设计",
+            "startChar": 9775,
+            "endChar": 9790,
+            "claimType": "audio-summary"
+          },
+          "assessment": "面试官明确作为假设举例，末段说明目标是效率。没有与裁撤人数相对应的招聘事实。"
+        }
+      ]
+    }
+  ]
+}

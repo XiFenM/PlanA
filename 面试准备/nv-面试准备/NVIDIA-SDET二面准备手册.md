@@ -1,7 +1,7 @@
 # NVIDIA Senior AI Model Test Developer (SDET) 二面准备手册
 
 > **目标岗位**：NVIDIA Shanghai — Senior AI Model Test Developer, SDET（Job ID: `JR2025044`，SW Test Development Team for AI Inference Projects）
-> **当前阶段**：已通过一面，冲刺二面（**二面日期：`2026-12-10`（周四）**｜创建日期：`2026-12-03`｜更新日期：`2026-12-04`）
+> **当前阶段**：已通过一面，冲刺二面（**二面日期：`2026-12-10`（周四）**｜创建日期：`2026-12-03`｜更新日期：`2026-12-07`，已合入一面复盘 P0/P1/P2 补强）
 > **配套材料**：中英自我介绍定稿见 [自我介绍-NVIDIA-SDET.md](自我介绍-NVIDIA-SDET.md)；四大项目独立准备文档见 [`projects/`](projects/)（[GLM-5.3-Flash](<projects/GLM-5.3-Flash 模型适配项目面试准备文档.md>) · [异步 H2D](<projects/vLLM V1 异步 H2D 精度修复项目面试准备文档.md>) · [异步 D2H](<projects/PyTorch 后端异步 D2H 项目面试准备文档.md>) · [多模态 Conv3D](<projects/多模态适配与 Conv3D 项目面试准备文档.md>)）；基础高频题、手撕 1–5 与英文 Behavioral 底稿（`#46–#50`）见 [面试题参考回答.md](面试题参考回答.md)；深度反问清单见 [反问.md](反问.md)。本手册不重复抄基础题，专攻**一面暴露的短板（云端自循环 Agent 工程）**、**二面高概率深挖的系统设计与实战排障**，以及**把你已有的框架开发经验精准翻译成 NVIDIA SDET 语言**。
 
 ---
@@ -43,15 +43,15 @@
   - **45 min｜基础快扫**：速刷 [面试题参考回答 #1–#25、#38–#39](面试题参考回答.md) 与 [§5 Python/Linux 进阶](#5-专题五python-进阶linuxshell-排障与二面手撕加练库)，只标卡壳题。
   - **50 min｜AI 协作练习 B（含手撕 C）**：按六步法写完**练习 B（两版 JSONL 推理日志分析与版本比较）**，覆盖空日志、缺字段、异常时间戳、重复记录与吞吐窗口对齐。
   - **35 min｜Shell 实操 + 英文**：过 `#40–#44`；出声练 2 遍 [English Q2（模型评测）](#62-二面新增-3-篇核心英文技术口述稿6090-秒自然口语版) + [§6.3](#63-英文技术口语高频表达速查) 5 句沟通句型。
-- **`2026-12-08`（周二晚｜2–2.5h）：全真压力 Mock + Python 算法热身**
-  - **60 min｜全真模拟面试**：3m 英文自我介绍 → 15m 云端自循环 Agent 3 层追问 → 15m GLM / 异步 H2D 深挖（含 CUDA 概念映射）→ 12m K8s GPU Pod 排障 / 模型升级发布判断 → 10m 现场编码或 Dockerfile/K8s YAML 找错。
+- **`2026-12-08`（周二晚｜2–2.5h）：全真压力 Mock + 不开 AI 手搓编码热身**
+  - **60 min｜全真模拟面试**：3m 英文自我介绍 → 15m 云端自循环 Agent 3 层追问（含“大 Skill vs 云端托管”与 60 秒单任务闭环）→ 15m GLM / 异步 H2D 深挖（含一面 5 道推理口径）→ 12m K8s GPU Pod 排障 / 模型升级发布判断 → 10m 现场编码或 Dockerfile/K8s YAML 找错。
   - **30 min｜定点复盘**：重讲 Mock 暴露的 2–3 个最卡壳回答（60 秒精炼版）。
-  - **45 min｜Python 算法热身**：不看答案用 Python 写 4–6 道高频 Easy–Medium（字母异位词分组、最长无重复子串滑窗、合并区间、有效括号、LRU Cache）。
+  - **45 min｜不开 AI 手搓热身**：空白编辑器**脱离 AI 辅助**完整手敲一遍**手撕 F（HTTP 分页查询客户端 + 最小 FastAPI 模拟服务与 `TestClient` 单测）**，再热身 2–4 道高频 Python Easy–Medium（字母异位词分组、最长无重复子串滑窗、合并区间、有效括号）。
 - **`2026-12-09`（周三晚｜1.5–2h）：轻量收口，早睡**
   - **35 min｜英文连贯录音**：自我介绍 A/B + `#46–#50` + English Q1–Q3 + 四项目 EN 完整口述 + 5 句沟通句型 + 2 个英文反问，回听修卡顿词。
-  - **30 min｜只扫速查表**：回捞周二卡壳点 + 扫 4 份项目文档的「核心数据口径与分工边界速查表」。
+  - **30 min｜只扫速查表**：回捞周二卡壳点 + 扫 [§2.5 一面推理速查卡](#25-一面复盘精修5-道推理高频题标准口径速查) 与 4 份项目文档的「核心数据口径与分工边界速查表」。
   - **20 min｜反问定稿**：从 [反问.md](反问.md) 圈出 3 个主问 + 备选追问。
-  - **15 min｜环境检查**：测试网络、麦克风、摄像头、共享屏幕、终端与纸笔，**23:00 前睡觉**。
+  - **15 min｜现场面出门检查**：核对 `2026-12-10` 13:00–17:00 上海纳贤路 600 号现场 4 连面路线与访客要求（详见 [反问.md §十一](反问.md#十一面试当天速查)），备好身份证件、个人电脑、充电器，确认本地 Python / 编辑器 / 常用 AI 工具均可正常运行，最迟 12:45 到场，**23:00 前睡觉**。
 - **`2026-12-10`（周四｜考前 30–40 min）：热身**
   - 逐条勾选下方自检表，慢速大声念 1 遍英文自我介绍 A/B + 5 句沟通句型；编码环节开场先确认是否允许 AI、联网与外部工具。
 
@@ -68,6 +68,7 @@
 - [ ] **AI 评测与发布判断**：能 10 分钟讲完“云端模型服务升级怎样判断可发布”（6 层次 + 比较前对齐 + Agent 三角色区分）；能讲清 `LLM-as-a-Judge` 四大偏见、`TTFT / TPOT / ITL P99 / Goodput` 与 `AIPerf`。
 - [ ] **GPU 容器与 K8s**：脱口而出 NVIDIA Container Toolkit、`/dev/shm`、GPU Operator、MIG vs Time-Slicing、`startupProbe`、Exit Code 137 vs CUDA OOM。
 - [ ] **CI/CD 与框架设计**：能画三级 GPU 流水线和五层测试框架；能说清 `pytest-xdist` 绑卡、Flaky Quarantine、`subprocess` 进程组强杀防孤儿占显存。
+- [ ] **一面短板与口径封口**：能脱离 AI 手写分页 HTTP 客户端与最小 FastAPI 服务（含 `TestClient` 单测）；能 60 秒按单任务走完云端 Agent 闭环、讲清“本地大 Skill vs 云端托管 Agent”；能稳接“为什么选 NVIDIA SDET 而不去芯片框架岗”；熟记 AWQ vs FP8/NVFP4 三层区分、P/D 先选型后机制、KV 公式（4096 token = 512 MiB）与偶发乱码先比 token IDs 的 4 步分流。
 - [ ] **英文不卡壳**：1 分钟自我介绍、Why SDET、云端自循环 Agent、LLM 评测、异步 H2D 排障、5 句现场沟通句型、2 个反问全部脱稿顺过至少 2 遍。
 
 ---
@@ -104,6 +105,9 @@
 
 - **最大卖点（把开发背景转成测开护城河）**：普通测开看大模型推理是黑盒，只敢测 HTTP 200 和吞吐数字；你做过 vLLM/PyTorch 底层适配、排查过跨 Host/Device 的异步竞态、算过混合 KV cache 页容量、做过 AWQ 与多模态 Conv3D 精度/性能对照。你能从框架和硬件机制反推“哪里最容易藏隐性 Bug”，把黑盒测试做成灰盒/白盒级验证。
 - **严守事实边界（绝不吹牛）**：对没有独立上线过的领域（如企业级云端自循环 Agent 平台、大规模生产 K8s 集群运维），**先坦诚边界，再立刻展开架构判断、权衡细节与可执行方案**。NVIDIA 面试官极看重工程诚实度与系统思考力，敢说边界且讲透机理，比硬编项目经历安全得多、得分高得多。
+- **稳接竞品与转岗动机追问（一面 Q5 纠偏）**：一面提到同步在面芯片厂框架岗时，曾说出“技术上继续做框架更好、看中 NVIDIA 名气和生态”，二面若被 Hiring Manager 或同事顺着面评追问“会不会更想做开发 / 只是冲着品牌过渡”，用下面口径直接立住岗位认同（绝不再说“名气诱惑”或“框架更好”）：
+  - **中文口径**：“确实有在看芯片框架岗，因为那是过去经历的自然延续。但在做 GLM-5.3-Flash 适配和排查异步 H2D 精度 Bug 时我深有体会：新模型和特性越跑越快，很多最耗精力的坑不是代码写不出来，而是缺系统化的自动化验证和回归守门，最后只能靠人工救火。来 NVIDIA 做 AI Model SDET 不是离开核心技术，而是站在最完整的 GPU 与推理生态里，把我懂模型、框架和底层排障的经验直接沉淀成高杠杆的测试基建与自动化体系，这是我想长期深耕的方向。”
+  - **English**：“*I did interview for some chip framework roles since that's a direct continuation of my past work. But debugging subtle issues like the async H2D accuracy bug showed me that the hardest bottleneck now isn't just bringing up models—it's building systematic automated verification so we don't rely on reactive firefighting. Joining NVIDIA as an AI Model SDET isn't stepping away from core engineering; it's where I can turn my full-stack inference and debugging depth into high-leverage test infrastructure across the whole ecosystem.*”
 
 ---
 
@@ -253,7 +257,12 @@
 2. **立刻切入硬核架构判断（展现 Senior 视角）**：“我觉得从 Demo 变成企业可用的云端自循环工程，核心难点不在调哪个大模型 API，而在四件事：**隔离沙箱（防破坏和越权）、独立硬验证器（防 Reward Hacking 和 Flaky 误导）、熔断与分级自治（防死循环烧预算）、外循环评测门禁（保证迭代不退化）**。”
 3. **落回你最强的 AI 推理测试场景**：挑上面的**蓝图 A（Nightly CI 自动分诊）**或**蓝图 B（新模型测试生成）**走一遍端到端流程，主动把话题引到你熟悉的 vLLM、现场请求集重放、精度/性能门禁上。
 
-### 1.5 二面高频追问 6 题（快速口述骨架）
+> **防跑偏铁律 & 60 秒“单任务端到端”示范（一面 Q13 直接教训）**：
+>
+> - **绝不在开场纠结知识库放 Git 还是数据库**（那是局部存储选型；补充校准：Git 适合版本化与人工 Review，数据库和向量索引同样支持按条/按变更片段增量更新，不存在“一改就要整库重洗”，面试时一句带过即可）。
+> - **先用一个具体任务把入口到交付一次走穿**（可直接套用到算子优化、CI 修复或测试生成）：“我先选一个有参考实现和固定输入集的算子，把目标定成‘在指定硬件上正确性过关且延迟优于基线’。由代码提交或夜间定时生成工单，写明源码版本、硬件、输入形状、重试预算和验收门槛；云端 Worker 领单后在固定隔离镜像里先复跑基线，再让模型提一版候选改动；编译、数值校验和计时全部由确定性脚本跑，模型只根据结构化日志和 profile 决定下一轮怎么改。达标就交付补丁、测量报告和一键复现命令给人 Review；预算耗尽、收益波动或连续两次同错就熔断，把当前最佳版本和失败证据交给人接手。单任务跑通后，再往上叠队列、并发配额和外循环评测。”
+
+### 1.5 二面高频追问 7 题（快速口述骨架）
 
 1. **Q：怎么防止 Agent 为了让测试通过而“作弊”（Reward Hacking）？**
    - **答法**：三道锁。第一，权限隔离：核心评测集和断言逻辑放在 Agent 只读甚至不可见的外部校验阶段；第二，Diff 规则门禁：自动扫描补丁，如果非测试修复任务却删除/弱化了 `assert`、加了 `skip/xfail` 或改小了验证规模，直接拒掉；第三，独立 Critic/静态检查 + 人类 Review 兜底。
@@ -267,6 +276,8 @@
    - **答法**：沙箱与权限最小化。一次性 MicroVM/容器 + 无 root + 出网白名单（挡住通过 Prompt Injection 把内网代码 `curl` 出去的风险）+ 凭据不进容器环境变量（通过受控代理网关代签调用外部 API）+ 写操作只允许推到隔离分支开 Draft PR，永不直推主干。
 6. **Q：你怎么向老板证明这个自循环 Agent 真的提效了，而不是玩具？**
    - **答法**：不看“调用了多少次大模型”，看工程硬指标：CI 失败**平均首次分诊耗时**降了多少、夜间失败里**自动定位/自动修复且一次合入率（Acceptance Rate）**是多少、**误报/打回 PR 率**有没有控制在红线以下，以及总成本（Token + GPU 沙箱开销）对比节省的人力工时是否划算。
+7. **Q：个人电脑上的 Coding Agent（如 Codex）加一个大 Skill 也能跑，为什么非要做云端托管自循环 Agent？（一面 Q12/Q17 直球原题）**
+   - **答法**：三条工程硬约束。第一，**Token 成本与遵循稳定性**：把全套规范塞进一个超大 Skill，每轮都在烧上下文 Token，指令越长模型越容易漏步跑偏；第二，**固定步骤脚本化，只在推理处用 LLM**：拉代码、建镜像、跑单测/profiler、出报告这些确定步骤写成普通代码或脚本，省钱且不引入无谓随机性，模型只负责读报错和提改动；第三，**云端无人值守托管**：本地个人 Agent 靠人手动点一次跑一次，没法规模化提效；搬到云端由 CI 失败、Git 提交或夜间定时自动批量触发，人只在末端 Review 证据和补丁，把工程师从重复流程解放到探索性工作。
 
 ### 1.6 与 AI Agent 协作的方法论与两道实操练习
 
@@ -384,6 +395,29 @@
 >
 > 1. **把 H2D 和 D2H 分开说**：早期英文稿曾把两者写成 *"fixed an async H2D and D2H bug"*（自我介绍、`#47` 与 `#50` 现已全部改准）。二面如果被深挖代码位置和测试数据，把这两个独立项目混在一起极易穿帮。**校准口径**：**H2D** 是你定位修复的低概率提前消费精度 Bug（168 条请求 × 5 轮回归）；**D2H** 是你独立做的 PyTorch 后端异步回传新能力与生命周期/回退测试。面试选一个主讲（强烈推荐主讲 **Async H2D**），另一个顺带提一嘴即可。
 > 2. **GLM-5.3-Flash 区分初版交付与后续扩展**：口述时顺手补半句区分——先完成文本版 8 卡 TP8 生产上线，随后在扩展阶段打通了 MTP、Prefix Cache 和长上下文验证；融合 Kernel 由算子团队实现，你负责模型接入、状态池、验收和回归。这样哪怕二面连环追问，逻辑也严丝合缝。
+> 3. **单机 1M 上下文与 `view` 慢 copy 的限定条件（一面 Q3/Q4 校准）**：提及 1M 上下文时（含复述 [面试题参考回答 #47](面试题参考回答.md) 英文稿），务必补清这是 `max_num_seqs=1` 下的**容量解耦启动验证（`1,048,576 tokens`），完整 1M 生成尚未跑**，绝不表述成已上线多并发 1M 实测；解释 KDA 状态池拆分时，说清“PyTorch `view` 本身可共享底层存储，但在我们自研后端上非连续 stride 访问会退化到慢 copy 路径”，避免听成对 PyTorch `view` 的泛化误解。
+
+### 2.5 一面复盘精修：5 道推理高频题标准口径速查
+
+下面 5 道题都是一面真实问到且二面极易换壳深挖的推理主场题，把一面口述里零散或易被挑刺的点收成直接上场口径：
+
+1. **AWQ INT4 vs NVIDIA 原生 FP8 / NVFP4：拆成三层讲，绝不混层（对应一面 Q4）**
+   - **三层拆清**：① **存储格式**（INT4 / FP8 / FP4） ≠ ② **量化校准策略**（AWQ 基于激活幅度的通道等价缩放 / GPTQ / SmoothQuant / FP8 静态或动态 scale） ≠ ③ **实际计算与反量化内核**（W4A16 融合反量化 vs Hopper/Blackwell 原生 FP8/NVFP4 Tensor Core）。
+   - **避坑提醒**：**绝不说“FP8/FP4 没有激活感知”**——其他低精度格式同样可以结合校准统计（如 SmoothQuant/缩放策略）。选 W4A16 AWQ 主打 **Decode 显存带宽受限**与当前后端缺乏原生 FP8/FP4 路径时的权重压缩；而 NVIDIA 平台上的原生 FP8/NVFP4 在大 Batch/Prefill 算力受限场景下也能同时吃到 Tensor Core 算力红利。实际收益以精度指标、带宽占用与端到端压测为准。
+2. **从“介绍一下上海”到用户看到第一个字：6 步 + 可选分支 + Detokenization 收尾（对应一面 Q9）**
+   - **主链路**：① `API Server` 收 HTTP 请求，按模型 `chat template` 拼装文本并做 `tokenization` 得 token IDs → ② 经 IPC 发给独立 `EngineCore` 的 `Scheduler`（检查 KV 块余量与本轮 token budget）→ ③ `ModelRunner / Worker` 分配物理 KV 块、准备注意力元数据并执行 Prefill 前向 → ④ 采样出首个 token ID 并 D2H 回传 `EngineCore` / `API Server` → ⑤ **`Detokenization`（增量解码）与 SSE 流式回传客户端**。
+   - **两个加分补全**：① 显式标出**可选分支**——结构化输出 JSON schema 编译只在开启约束采样时触发；短提示（如“介绍一下上海”）在预算充足时一次进完，不一定拆成多个 chunked prefill；② 区分**“首 token”与“首个可见汉字”**——byte-level BPE 下单个中文字符可能跨多个 token，增量 detokenizer 要凑齐完整 UTF-8 字节序列才会向客户端吐出第一个可见字。
+3. **P/D 分离 vs 混部：先给用户选型，再讲机制与首 token 关键路径（对应一面 Q10/Q11）**
+   - **先答用户怎么选**：“先给我固定 GPU 预算、输入输出长度分布、请求到达率和延迟目标。交互流式场景最怕长 Prefill 插队导致 Decode ‘蹦字’，资源足够放两套实例时优先评估 P/D 分离，压低 `p99 ITL`；离线批处理重整批完成时间和 tokens/s，优先测混部的资源利用率。因为分离多出 KV 搬运、双队列和 P/D 配比开销，最终用同等 GPU 预算对比 `p50/p99 TTFT`、`p99 ITL` 和达标 `Goodput` 拍板。”
+   - **再点死关键路径差异**：如果 **P 侧采出首 token 并直接回客户端**，KV 交接开销主要落在第 1→第 2 token 的间隔；如果先搬完 KV 再由 **D 侧采首 token**，KV 传输与 D 侧排队才会直接进入 TTFT。被追问实现细节时再展开源端 KV 延迟释放、目标端预留缓冲区、push/pull 传输、完成通知与消费前等待。
+4. **固定显存多放 Token & 单请求 KV Cache 速算（对应一面 Q14/Q15）**
+   - **同显存容量先分两类**：① **固定设备预算内**：权重量化（给 KV 腾空间）、KV Cache 量化（降单 token 字节）、冷请求卸载到 CPU/远端（换空间但引入传输延迟，需测节约字节 vs 额外时延），外加 Prefix Caching 跨请求共享、PagedAttention 消内部碎片、GQA/MLA 架构级压缩；② **加卡/加机单列为扩容**（改变了总资源预算，不与同预算优化混谈）。
+   - **公式与张口算例**：普通同结构 Attention 写作 `T × L × H_kv × (D_k × bytes_k + D_v × bytes_v)`（口述时明确 K/V 是两份、BF16 是每元素 2 字节，两个因子分开说不连读）。练习例：32 层、8 个 KV heads、`head_dim=128`、BF16 → 单 token = `32 × 8 × 128 × 2 × 2 B = 131,072 B = 128 KiB`，4096 token = **`512 MiB`**（纯逻辑数据量，未含页尾碎片、量化 scale 或跨卡分片；**KDA 固定状态池与 MLA 压缩缓存按各自结构单独计费，不能套普通 KV 公式**）。
+5. **调试/线上偶发乱码 4 步分流排查（对应一面 Q16）**
+   - **① 锁变量复现**：固定权重、tokenizer、chat template、输入 token IDs 与贪婪解码（`temperature=0`）复现问题。
+   - **② 起手先比服务端 `token IDs`**：与参考基线比首个分歧点——若 **token IDs 一致但客户端显示乱码**，立刻转查 `detokenizer`、UTF-8 多字节截断、流式分块拼接与传输编码，不必白跑 tensor dump。
+   - **③ 若 `token IDs` 已分歧，再缩步到算子**：锁定首个分叉 `token / step` → 先核对采样参数与 logits → 再查 KV 槽位与设备计算，按 `step → 层 → 算子` 定位 NaN/Inf（先记 finite 计数与张量摘要，只在疑点 step 和层抓小范围张量，防止全量 dump 撑爆磁盘）。
+   - **④ 警惕观察者效应**：若加了 dump/日志后乱码反而消失，怀疑异步竞态/时序依赖，改用无侵入控制变量开关与固定采样请求集重放定位（自然衔接你的异步 H2D 实战案例）。
 
 ---
 
@@ -579,9 +613,9 @@ ai-inference-test-framework/
 | Shell 脚本防坑三件套 | `set -euo pipefail` + `trap cleanup EXIT` + 双引号包裹 `"$var"` | 遇错即停、未定义变量报错、管道错不吞、`EXIT` 时必清临时目录/子进程 |
 | 快速从 JSONL/日志里提取统计 | `jq -r 'select(.status=="FAIL") \| .case_id' res.jsonl \| sort \| uniq -c \| sort -rn` | CI 日志分析利器 |
 
-### 5.3 二面新增 5 道高命中手撕题（带精简可手写参考代码）
+### 5.3 二面新增 6 道高命中手撕题（带精简可手写参考代码）
 
-> 建议把这 5 道题和 [面试题参考回答.md](面试题参考回答.md) 里的 #40–#44 合在一起，考前亲手在空白编辑器敲通一遍。
+> 建议把这 6 道题和 [面试题参考回答.md](面试题参考回答.md) 里的 #40–#44 合在一起，考前亲手在空白编辑器敲通一遍；尤其**手撕 F 必须脱离 AI 辅助纯手写一遍**，直接封口一面 OA（`Get Movie Title`）与 FastAPI 追问暴露的短板。
 
 #### 手撕 A：迷你云端自循环 Agent 执行环（含熔断与重复报错检测）
 
@@ -870,6 +904,103 @@ def test_client_error_400_does_not_retry():
     with pytest.raises(requests.HTTPError):
         call_llm_with_retry(session, "http://fake/v1/chat", {"prompt": ""})
     assert session.post.call_count == 1
+```
+
+#### 手撕 F：HTTP 分页查询客户端 + 最小 FastAPI 模拟服务与 `TestClient` 单测（补齐一面 Q7/Q8）
+
+**考察点**：直接针对一面 OA `Get Movie Title(s)` 失分与 FastAPI 服务端追问（以下分页/排序/容错为自拟练习契约，非还原笔试原题）。练清两件事：**调别人 API（Client 侧）**重点在 `params` 查询编码、多页翻页、超时、非 200 与非法 JSON 容错、资源关闭；**自己暴露 API（Server 侧）**重点在路由契约、参数校验（非法入参自动返回 `422`）与 `TestClient` 离线自测。
+
+```python
+# Part 1: 纯手写分页 HTTP 客户端（requests.Session，脱离 AI 练熟）
+import requests
+
+
+def fetch_movie_titles(
+    base_url: str,
+    substr: str,
+    timeout_s: float = 5.0,
+    session: requests.Session | None = None,
+) -> list[str]:
+    titles: list[str] = []
+    own_session = session is None
+    sess = session or requests.Session()
+    try:
+        page = 1
+        total_pages = 1
+        while page <= total_pages:
+            resp = sess.get(
+                base_url,
+                params={"Title": substr, "page": page},  # 自动编码，绝不手拼 URL
+                timeout=timeout_s,
+            )
+            resp.raise_for_status()
+            try:
+                body = resp.json()
+            except ValueError as exc:
+                raise ValueError(f"Invalid JSON on page {page}") from exc
+            if not isinstance(body, dict) or not isinstance(body.get("data"), list):
+                raise ValueError(f"Unexpected payload schema on page {page}")
+            total_pages = int(body.get("total_pages", 0))
+            if total_pages <= 0:
+                break
+            for item in body["data"]:
+                title = item.get("Title") if isinstance(item, dict) else None
+                if isinstance(title, str):
+                    titles.append(title)
+            page += 1
+        return sorted(titles)
+    finally:
+        if own_session:
+            sess.close()
+```
+
+```python
+# Part 2: 最小可测 FastAPI 模拟服务端 + TestClient 单测（补齐 Q8 服务端体验）
+import math
+from fastapi import FastAPI, Query
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+CATALOG = [
+    {"Title": "Spider-Man 2"},
+    {"Title": "Amazing Spider-Man"},
+    {"Title": "Spider-Man"},
+    {"Title": "Batman Begins"},
+]
+
+
+@app.get("/api/movies")
+def list_movies(
+    Title: str = Query(default=""),
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=2, ge=1, le=50),
+) -> dict:
+    matched = [m for m in CATALOG if Title.lower() in m["Title"].lower()]
+    total_pages = math.ceil(len(matched) / per_page) if matched else 0
+    start = (page - 1) * per_page
+    return {
+        "page": page,
+        "per_page": per_page,
+        "total": len(matched),
+        "total_pages": total_pages,
+        "data": matched[start : start + per_page],
+    }
+
+
+client = TestClient(app)
+
+
+def test_movies_pagination_and_empty():
+    r1 = client.get("/api/movies", params={"Title": "Spider", "page": 1, "per_page": 2})
+    assert r1.status_code == 200
+    assert r1.json()["total_pages"] == 2 and len(r1.json()["data"]) == 2
+    r_empty = client.get("/api/movies", params={"Title": "NoMatch"})
+    assert r_empty.status_code == 200 and r_empty.json()["data"] == []
+
+
+def test_movies_invalid_page_returns_422():
+    r = client.get("/api/movies", params={"page": 0})
+    assert r.status_code == 422
 ```
 
 ---

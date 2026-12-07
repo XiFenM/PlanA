@@ -1,0 +1,1068 @@
+{
+  "schemaVersion": 1,
+  "recordingId": "interview-nvidia-recording-01",
+  "derivation": {
+    "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.audio-derivation.json",
+    "sha256": "db436c9d8e726bfe18cacee6f1a0289e13f3fabd51d4769007265318e5dd1c4d"
+  },
+  "responseList": {
+    "path": "work/managed/interview-video-analysis/preflight/nvidia-20261207-asr-responses-list.json",
+    "sha256": "75bfd54f4eb9a0a5d910608a648b425219a53cac61b44b110c1949857a7360a7"
+  },
+  "offsetConvention": "Zero-based UTF-16 code-unit offsets, start inclusive and end exclusive. Global offsets address sources.map(source => source.text).join(segmentSeparator); these are text positions, not times.",
+  "speakerAttribution": "not-added",
+  "usagePolicy": "Only token counts and seconds are copied. Detailed billing remains in the original response and is not reproduced in this index.",
+  "timestamps": "whole-audio-segment-boundaries-only; no sentence alignment or text-length interpolation",
+  "method": "Consecutive paragraphs up to 400 UTF-16 units, preferring a sentence-ending boundary after 200 units. Preserve every original text character; no correction, omission, deduplication or speaker assignment.",
+  "segmentSeparator": "\n",
+  "textUtf16Length": 15819,
+  "originalTextUtf16Length": 15810,
+  "sources": [
+    {
+      "segmentIndex": 1,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261207-retry-part-001.private-billing.raw.json",
+        "sha256": "896078e0285e3cea46aa21dd7fa9675288595472d66aadba70d75738f8231158"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-001.mono-16k-48kbps.mp3",
+        "sha256": "314be0b525cb2d431431831452a33edc6d16c5e2a1a9c704d9d9490d675bd733",
+        "startSample": 0,
+        "endSample": 4796800
+      },
+      "sourceRange": {
+        "startSeconds": 0,
+        "endSeconds": 299.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 862,
+        "total_tokens": 4610,
+        "seconds": 300
+      },
+      "globalStartChar": 0,
+      "globalEndChar": 1659,
+      "textUtf16Length": 1659,
+      "text": "另外一键一键一键拉起来对吧？对那那比如说我要我要看一下功能是不是正常，比如说最基本的一些API call是不是都OK对吧？以及是说啊你说作为这个Agent调用的是不是OK对吧？这最基本的功能对吧？然后还有比如说嗯嗯这是这是这是这是之一了，比如说还有一些这种评测做一些Benchmarking啊或者等等，对我所以我我我不确定啊你对这个工作的预期哈换工作的预期，所以我先先要了解一下嗯。可以可以可以我我可以我嗯我可以就是我觉得这方面也是嗯我我也是想做的，就是因为我觉得这个现在嗯可能AI Agent然后越来越多了，我觉得测试方面的工作其实我觉得可能是更加重要的，应该是比之前更加重要，因为它可以防可以守护一些嗯AI上面的边界问题，还还能指向一些AI镜头的一些功方向，所以我觉得测试也是嗯也是一个值得做的方向，有时候我愿意做对。好的好的OK，然后嗯你看你现在我我们大概聊一下你的项目哈，嗯你现在嗯我看你写的这个在在这个中号新一现在做VRM在自研的AI芯片上的一些对架构的适配，对对呃你是基于开源的上面去做吗？对我们是在嗯哦我简单介绍一下，就是我们是嗯VRM它是本身一个是一个开源的推理框架嘛，然后我们是做了一些在自研芯片上的硬件插件，然后让能够嗯VRM能够支持在我们自己的自研芯片上面的一些嗯模型的部署模型的运行，然后对然后在这里面然后啊您说你说你说你说你说啊，然后在这里面然后我们就需要去把这个嗯设备框架，那么把我们这个自己这个硬件插件然后插入到那接入到我们那个原本的VRM里面，然后我的主要工作就是做这些模型上面适配，因为就算插入之后还要去看这个模型能不能正常跑通，还有一些很一系列的问题啊，比如说精度问题，比如说稳稳定性，还有一些性能问题的性能问题上面，然后需要去定位和修复，然后主要就是这些工作。OK，所以你你类似于做了个Adapter这一层是吧？嗯对对对，一个一个插件是吧？对对是的。OK，OK好，那我聊一下你的这个GLM的项目吧，5.3 Flash的这个对你你大概讲一下你你你做的工作，这是你自己做的吗？还是说嗯这是在框架这这个层面上是我我自己做，然后在我们的嗯当然还有我们这个模型它还是需要一些算子，然后需要一些运行时功能，然后在那个它里面的算子还有运行时是由那个我们的算子同事还有运营同事有一些支持上面的工作，然后最后模型的部署也是要上线到我们的云服务上面，然后云服务团队然后也去承担最后那个模模型部署上面的工作，然后我简单介绍一下这个模型，然后这个模型大概是一个320，21B的模型，然后总参总参数量是320B，然后它激活是嗯是18B，然后它是一个稀疏的混合架构，它稀疏就稀疏在它的Attention，它采用了那个Spars的MLA，它MLA上面是稀疏，然后混合主要体现在它的还采用了线性注意力，它在采用了KDA的线性注意力，所以嗯两种注意力混合在在一起，然后我们这边是采用了AWQ INT4的权重进行一个量化，然后量化。呃我我有几我有几个问题啊，那您问您问。我有一个我有一个问题啊，就是说呃呃一个是说你刚刚说的这个它的混合的架构，它的混合的架构比如说跟这个传统的这个架构就是呃不同的点在哪里？然后对于你们这个工作的这个嗯影响，因为它的它的这个架构不一样嘛，所以你们需要做一些比如说额外的适配，就是对于你们来说这个呃工作量在哪里？这是第一个问题啊，然后第二个问题是说呃为什么你们决定是做INT8的这个呃呃INT4对哦INT4的，为什么你们是做这个INT4的这个这个精度呢？嗯。然后然后第一个问题是它与传统的那个模型之间的差别嘛，你它的传统模型之间差它最主要的就是KDA那边它是一个线性助力，那么线性助力和传统的Full Attention的之间区别就是它在于它的Cache是不一样的，它传统的那个Attention它是KB Cache，它每一个Token它都有对应的K和V然后进行保存下来，但是在嗯KDA里面它的嗯Cache是是类似于一个Checkpoint的机制，我们是它一一共两部分Cache，一部分。",
+      "paragraphIds": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 2,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-002.private-billing.raw.json",
+        "sha256": "08b4483e96220b4ebe651c0466b1514350f100aa99eef73553dea47a2caf2da7"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-002.mono-16k-48kbps.mp3",
+        "sha256": "ffedbdb4e37ea73ffec844f1e7bfdeed1f9fc331b5a5893abbc85598d3f6dbc3",
+        "startSample": 4796800,
+        "endSample": 9593600
+      },
+      "sourceRange": {
+        "startSeconds": 299.8,
+        "endSeconds": 599.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 871,
+        "total_tokens": 4619,
+        "seconds": 300
+      },
+      "globalStartChar": 1660,
+      "globalEndChar": 3289,
+      "textUtf16Length": 1629,
+      "text": "是卷积的尾部，一个是是递推的矩阵。然后这两部分它都是随着我们这个模型的呃一步步前，一步步前向，它都会去直接在原地进行更新的。然后如果是嗯，就我只需要它前一步，然后进行更新到下一步。所以它如果是呃它它，所以我们如果要保存到，保存这个 cache，能够使它回退的话，我们就要去保存每一次的 checkpoint。然后这个 checkpoint 嗯它的大小，它跟那个 MLA，然后 MLA 它是一个类似于正常的 full attention，它的每个 cache，每一层的，嗯每一个 token 的 cache 它都需要保存。然后它就需要嗯嗯最大的工作难点就在于我们需要去管理这个不同的缓存。然后在这里面，然后 VM 它是嗯它因为线性注意力它本身它还没有收敛到一个嗯各家都用一同样的模式，有的有的可能它有 DC 矩阵，有的它可能是卷积。所以，为了去兼容这个情况，所以它采用的缓存池是一个把三全部，整个模型的全部的线性注意力它都共享到一个 int8 的一个连续分布的连续排布的一个池里面去。然后每次当我们嗯每每一个计算算子，当它需要一个池的时候，它从从一个一整块池里面去 view 和 view 就是去只只看或 slice 只看里面中间嗯呃部分的 buff，然后进行复用嘛。但是我们的芯片里面它是需要每一层就是独立分配，然后需要去连续内存访问的。如果是这种采用这种 view 和这种 stride 的访问方式的话，就会产生一个很严重的就性能退化，在我们的芯片里面它会去嗯就走到一个很慢的一个 copy 路径去了。然后我们我这里的主要工作就是把这个里这里的这个这个 cache 池给进行一个重新的这个分布管理，然后主要是把这个全部共享的先是拆成了呃一共这个模型里一共有 34 层的 KDA，那么 34 层我们就需要 34 个 34 个独立的池，然后每一个池里面我把那个卷积卷积尾部和 DC 矩阵给进行分开来，然后就变成两，每一个每一个 cache 池它都是连续的，然后也是形状是就是最友好的。嗯然后嗯对，这里是一个主要的工作点，然后第二点刚才您问的是呃是什什么来着？啊，你是说你们选了，你们把它做了这个 int4 的这个。对对对，就我，对，为什么你们选，比如说对，有很多其他精度，为什么你们选 int4 去做量化？嗯。嗯，有很多其他的精度。嗯，我们首先是我们想要去考虑这个量化，然后但是嗯其他的精度您指的是嗯嗯像是 F F P 八， F P 四这种是吗？对， F P 八， F P 十六，对。嗯，因为因为 F P 八和 F P 四这个在硬件上面支持的不是很好，因为它需要，如果我们要原生的去跑 F P 八， F P 四的话，它需要是原生的硬件支持嘛。但是如果是我们要去转一个反量化的话，那么其实嗯如果我们嗯我们还希望去对齐这个呃实际的这个数据集上面的精度，所以我们 AWQ 这种量化它可以去呃按照我们实际的这数据集上面的那个呃激活值，然后去判断哪些权重是那个更重要的，哪些权重是不重要的，它可以去做一个呃有有按照激活值激活值敏感的这种量化。如果是 AP8 AP4 的话，嗯它可能就嗯就是一个比较通用的一个低精度的方法，它没有一个激活值上面的感知。然后嗯采用量化这个想法是本身就是因为嗯在我们这个嗯我们这芯片上面它的带宽是相对比较小的，然后它的算力是相对比较大的，因为我们是一个类似于 TPU 的方式，然后它的嗯它的采用的是非常大的一个脉动阵列，然后它的算，Matmo 的一个算力它是非常强大的，然后我们是希望去降减少这个 memory 上面的一个 bound，把那个嗯我们权重的占用的空间变变小。所以我们是肯定是想要去做一个量化，然后第二点还有个是，因为我们把权重进行量化了之后，我们的嗯单一台机器里面，一台机器里面我们的卡上面的显存它是有限的嘛，它我们把那权重进行嗯进行一个量化压缩之后，我们可以把更多的显存去用于 cache，然后我们可以支持更长的上下文，可以让。",
+      "paragraphIds": [
+        "P006",
+        "P007",
+        "P008",
+        "P009",
+        "P010"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 3,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-003.private-billing.raw.json",
+        "sha256": "973fc037d30849da5e81e9a8c1888a09aa7c592af442310c255c08fd1c5660e6"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-003.mono-16k-48kbps.mp3",
+        "sha256": "c7e8cd3a1e161e6e2b6c4d62935e3382c550fb9f93a1024a82ce8f99400eaa09",
+        "startSample": 9593600,
+        "endSample": 14390400
+      },
+      "sourceRange": {
+        "startSeconds": 599.6,
+        "endSeconds": 899.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 825,
+        "total_tokens": 4573,
+        "seconds": 300
+      },
+      "globalStartChar": 3290,
+      "globalEndChar": 4915,
+      "textUtf16Length": 1625,
+      "text": "我们最长可以让呃在一台机器里面就可以直接去呃那个吞吐呃1兆上下文，所以是我们希望上下文更大，所以这主要是这两点。嗯，呃，听上去你你你做的事情其实还蛮蛮底层的，不是上层的一些，比如说 Agent 的应用啊之类的。对对，是。所以对，所以我我想问一下，你有在面其他的模型公司吗？嗯嗯，也有在也有在那个在面一些公司，对。哪哪些公司在面？嗯，在面，我们我我是还是往芯片上面面的比较多点，在跟平头哥和那个昆仑芯在面。啊，平头哥和昆仑芯。 OK， 哦，所以你你你还是在深耕在芯片这块的是吧？对对，就是之前的，我们现在的现在的工作都是在芯片这块比较多一点。嗯嗯，但是听上去你做的工作也不是说是做一些，呃，你你是在做芯片跟，就是把模型在你们芯片跑上，能跑起来当中的一个 plug in 层嘛，对吧？听上去你也没有做，你也没有做芯片的事情。对对对，芯片嘛，对对对，芯片嘛是更底层的一些算子，可能和一些硬件，他们在做更芯片更更直接的一些工作，对。我们是更相当于是一个软件软件上层的一个中间过渡，对。你为什么不考虑去，比如说一些，呃，类似于这种大模型的一些，你你有接触过吗？嗯。嗯，您说是那种直接就是模型公司，像 Kimi 或者 Deepseek 这种是吗？嗯，这种是我我倒没有接触过，其实没有去，没没有去，没有接接触过，对，实际还没问过。哦， OK， 所以你现在那个呃就平头哥和昆仑这边大概什么进展啊？现在还在面吗？还是什么？嗯，对，在二面三面左右。好的好的，那那边是什么岗啊？嗯，那边的话就嗯更就更直接一点，是我们就是框架开发岗，对。好的，你你觉得哪个对你对你来说可能你更想做？嗯。嗯，其实其实我觉得嗯如果是从技术方面的角度的话，可能是继续做框架上面的工作可能会更好一点。但是我觉得就是嗯英伟达的这个名气和诱惑力是我觉得是不一样的。我觉得我可以在英伟达里面，我就可能可以学到一些，就是在框架以外的东西，可能可以更全面的了解整个 LLM 的生态。好，嗯，那个对了，那个你英文怎么样啊？呃，英文英英文一一般般吧。嗯，你你要不英语自我介绍一下？嗯嗯嗯，好，我试试看。嗯， Hi, I'm 沈英杰。 I'm I got my my master degree in applied statistic from Fudan University. Uh, right now I work uh work as a AI framework engineer at a AI chip company, uh focusing on uh PyTorch and VLM. Uh, in my daily work, I adapt adapt uh LLMs to our platform, uh and debugging accuracy accuracy stability and performance uh issues. Uh, I also work closely with my uh with the op- uh operator teams, cloud teams, and sometimes customers uh during my uh daily work. Uh, 行，那就这样吧。嗯，好的好的。好，那我们就接着你的项目。哦，对了，那个你刚刚做的题目你感觉怎么样？嗯，题目嗯题目还是有点难度的。啊，你你。可能也有点时间上的问题，就是嗯我们有的地方是之前是没有复习到的，这是嗯。你是自己做的吧？啊，那肯定是自己做，如果是如果是看了答案的话，那肯定是还都做对了嘛。嗯，好的。你是不是有有段时间没写了是吗？我看你有有一个。嗯，我我有一有段时间我在想吧，应该是，我一一直在写啊。哦，不是，我是说我是说你可能有一段时间没有手搓了。哦，你就是哦，对对对，是的是的。因为平时大多数还是在业务上面代码比较多一点，而且现在嗯怎么说呢，就是 AI 竞。",
+      "paragraphIds": [
+        "P011",
+        "P012",
+        "P013",
+        "P014",
+        "P015"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 4,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-004.private-billing.raw.json",
+        "sha256": "58b3754b6f38a746df7201e0b1881293917e83c4e9325968f0fa94f16d743879"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-004.mono-16k-48kbps.mp3",
+        "sha256": "b7b0d3986e63101473af1954bf5d154b6c39dff5b23f8195103548c83e95f568",
+        "startSample": 14390400,
+        "endSample": 19187200
+      },
+      "sourceRange": {
+        "startSeconds": 899.4,
+        "endSeconds": 1199.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 795,
+        "total_tokens": 4543,
+        "seconds": 300
+      },
+      "globalStartChar": 4916,
+      "globalEndChar": 6517,
+      "textUtf16Length": 1601,
+      "text": "越来越多了，大多很多时候都在用类似于 Codex、 Code 的这种这种 Agent 来帮助工作，所以手上面确实有点生疏生疏了一些。对。嗯，你还记得有一条，有有有一个题目是那个 Get movie title 吗？ Get movie title 啊，您说是最后一题那个那个那个 Request 那个那道题是吧？对对，因为 Request 网页上面这个这个我是就就没怎么接触过，对，完，所以就比较生疏。因为平时没有用过 API 的东西。哦，因为我看你这题没有得分，有点可惜。对对，我我觉得这个这个我之前在之前在前公司的时候，在之前做那个，在国家控股做那个数据开发的时候，其实我是接触过一些 REST API 的。然后这里面我觉得就是要，我觉得去看一看这里面的这个标准格式，应该就很，其实很快就能够给他给他那个做对，其实就是有点忘了。啊，所以你你之前做过一些，比如说这个后端开发呀，一些服务的开发，做过这些做过这些吗？对对对，之前是做，在那边是做了一些数据开发和数据质量检查，还有一些相关的工作，对。哦， OK。 比如说像像那个后端服务的开发，一个平台的开发什么的，这些没有做过是吧？平台的开发，您指的是就是 APP 后端这种是吗？像是像是 Java 后端，是您指的是这种意思吗？对，就类似于比如说你这个不是不是一个什么，我看一下啊。啊，你这是一个 API call 是吧？ Request。 就就类似于比如说比如说像像 Python 里面 FastAPI，我 host 一个后端，然后就快速暴露一个 API 这种。这个确实没有做过。啊，没有没有没有做，所以你的经验，哎，那你的工程经验主要在哪里呢？我工程经验就更多的是在这个，就是去适配模型上面，还有那个推理框架上面。对，推理框架的优化，经验比较多一些。明白，所以所以你的你的就是上层的应用，比如说做一些，就是 application 层的东西做的不是很多，对吧？对对。或者是工或者工程上面的一些开发。对对，稍微少一点。好的， OK。 OK， 好，让我们再再继续聊一下你的项目啊，因为那个我想问一下，是说你做这个 VRM 的这个这个这个模型接入的时候，我我举个例子啊，比如说，比如说我们现在梳理一下，我我用户输入一个，比如说你你举个例子，比如说我介绍一下上海，对吧？那从从从从收到请求开始，你完整的带我走一遍整个的过程，然后直到模型比如说返回我第一个字。嗯嗯嗯，好。第一个 token 给我，对。嗯，好。那么在，我就以 VRM 然后为举个例子吧。然后 VRM 它里面是，假如我们那个模型服务现在收到第一个请求的话，我们它第一个来到的 AVR 模块是它 API Server，它的一在 API Server 里面，我们需要去把这个请求里面的里面的采样参数，还有和它的一个 message，然后去拼装成一个 chat，根据那个模型的 chat template，然后去拼装成一个模型能够接受的一个真真正输入到模型的一个文本，然后文本然后再去进行一个分词，然后分成 token tokens ID，然后然后再通过进程间的通信把这些打包好的数据，然后我们还需要去准备一个那个接收后面安静里面返回的一些 token 的一个一个一个一个 request，然后然后我们通过进程间通信把这个我们刚才打包好的这些 token ID 还有采样参数给发送给那个我们后面后台真正在执行模型计算的安静控，然后在安静控里面我们先进入到调度器里面，然后调度器里面我们会去根据这个这个请求，它是否需要先 JSON template，JSON schema，然后去需要去编译一个编译一个 JSON 编译 schema，然后去看去看，因为这 JSON schema 后是后面采样的时候我们是否要规范化那个输出用的。然后然后我们到进入调度器之后，我们要去看现在是否有足够的资源进行一个分配。",
+      "paragraphIds": [
+        "P016",
+        "P017",
+        "P018",
+        "P019",
+        "P020"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 5,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-005.private-billing.raw.json",
+        "sha256": "d8b7f1f8520fe1a7c89a61402bdcde78c41f983681ff4bad5db2503bb3743f5e"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-005.mono-16k-48kbps.mp3",
+        "sha256": "ea0336dfa062edc32c8894ca9bba6f738e7e7468fd9ccefd4d308af05b543eb4",
+        "startSample": 19187200,
+        "endSample": 23984000
+      },
+      "sourceRange": {
+        "startSeconds": 1199.2,
+        "endSeconds": 1499,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 817,
+        "total_tokens": 4565,
+        "seconds": 300
+      },
+      "globalStartChar": 6518,
+      "globalEndChar": 8191,
+      "textUtf16Length": 1673,
+      "text": "主要是要看两点资源，一点资源是嗯我们的KV Cache池它是否足够分配，然后第二点是我们在本批调度的时候，嗯我们需要需要是按照嗯Token来这样进行调度，我们先要看之前前面几批是不是已经有一些请求正在进行Decode或者是进行Prefill了，我们是啊VR里面它是优先已经嗯已经正在计计算的实验请求为优先的，然后先把它们进行一个调度分配，嗯分配好，然后再剩剩下的Token Budget，然后我们再去分配给新的请求，如果新的请求嗯它是新请求新来，它肯定是也是需要Prefill的，那么我们需要再进行嗯嗯就是在剩余的空间里面给它一些分配一些，如果它还有空间的话，我们给它分配一些那个Token Budget，然后去进行Prefill，然后嗯如果它有空间，然后我们进行调度到这一批了之后，我们进行发送到那个我们的后后面的嗯模型计算的Model Runner和Worker里面去进行实际上面的分配KV Cache，以及是嗯准备它的嗯查询Meta Data，然后再进行模型计算，然后进行进行完一轮模型计算之后，它可能嗯其实一开始我们没办法把整个嗯上下文都进行放，都给你进行计算，所以我们一般都会去开启一个Chunk Preview，我们需要去嗯多次多把一一个Chunk一个Chunk的把刚才那来的那个新的请求进行一个Prefill完成，然后进行嗯多轮多轮的Chunk Preview之后，然后在最后一个Chunk的时候，我们可以去采样出来最后第一新嗯新的一个Token，然后嗯采样出了新的一个Token之后，嗯需要需要从GPU上然后再去把这个Token ID再拷贝到CPU上，然后再去嗯然后再嗯再从安全扣再返回到嗯API Server，然后最后再输出，然后就是输出第一个Token。OK，呃，你刚刚一直讲的是我们先Prefill然后再Decode对不对？对对对。就过程对，那那实际上其实我们也有啊Prefill跟这个Decode同时进行的，对，所以就是嗯你大概讲一下这两个场景的不一样，或者就哪些是适配，什么场景可能适配嗯Prefill Decode分离，什么时候是在一起，对。嗯，如果是嗯PD如果是PD分离的话，我们刚才啊最后一个嗯Chunk进行Prefill完成之后，我们去已经产生了，这是我们嗯可能不就不做那个最后一那个直接的采样了，我们会去把那个嗯刚才请求那个进行Prefill完成之后，所属它所属的那一块KV Cache进行一个分，进行一个嗯嗯这个时候是不能直接归还，因为它是是需要把它锁定，然后去发送到那个Decode端，然后这里它会延迟做一个延迟归还，然后先把这个，然后到嗯然后嗯就是要给那个Decode端嗯进行一个相互的一个通信，一个注册，先要把让Decode端也准备好对应的那个KV Cache的池，就是我们要去进行一个可能通过RDMA可能会通过TCP可能会通过IB之类的通信进行，然后两边先要准备好，准备好之后再嗯就是注册，然后再嗯进行一个通信，然后通信的话一般有两种方式，一种一种是从嗯Prefill到Decode的，嗯就是嗯第一种是Prefill主动的一个Write，然后第二种是Decode的嗯往从Prefill那边去Read，然后嗯假如它是一个Write的机制的话，嗯它会嗯Prefill会先嗯就是主动去发起通信，然后去发送到嗯Decode刚才已经准备好了那个地址的显存块，嗯或或者是可能是Host CPU块，然后然后嗯然后到啊然后到嗯逐个全嗯当嗯Prefill全部发送完毕之后，它会最后再接一个通知，就是它已经嗯这个发这条通发送已经结束了，然后在Decode的时候，它需要保证它的嗯它这Prefill是发送完毕了，然后它才能够去消费，再去用这块嗯数据数据块，然后去然后再嗯再做一些数据嗯布局上的一个准备，它可能需要去调整成我们后面嗯后面Attention里面它需要的一个KV Hash的布局，或者是还要去嗯从Host再拷贝到我们的GPU或者是GPU上去嗯让这个像嗯GPU是能够直接用的，所以嗯这是一条嗯KV的一个传输的路线。",
+      "paragraphIds": [
+        "P021",
+        "P022",
+        "P023",
+        "P024",
+        "P025"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 6,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-006.private-billing.raw.json",
+        "sha256": "c19e434e88ac1c8850e0bd5d456f6bf56ffc20042b28a3be6c8e08289bfdf239"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-006.mono-16k-48kbps.mp3",
+        "sha256": "5441b00921494f2e568a3fcb13e42d06cd831458bb4eca65175480fa90070fba",
+        "startSample": 23984000,
+        "endSample": 28780800
+      },
+      "sourceRange": {
+        "startSeconds": 1499,
+        "endSeconds": 1798.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 825,
+        "total_tokens": 4573,
+        "seconds": 300
+      },
+      "globalStartChar": 8192,
+      "globalEndChar": 9727,
+      "textUtf16Length": 1535,
+      "text": "然后刚才有提到是什么场景下要用这个PD分离，然后嗯我觉得嗯PD分离它主要是能够使得它P节点和D节点能够分开的进行一个嗯分开的进行一个并行策略的布局，然后嗯因为我们的P节点它是往往是计算密集性的，然后那个D节点往往是那个显存嗯嗯显存约束的，那么这个时候我们可以采用不同的那个并行方式，比如嗯在P节点上我们可以。对，不不好意思，对我我我的问题可能不是说嗯这个。你说应用场景是吗？对我说是应用场景，就比如说很明显就是PD分离的场景下，我可能第一个Token的TTF就会比较比较小，对不对？对我就大概是就是说我从一个用户的角度，比如说我现在部署嘛，对吧？我是采用PD分离呢，还是说我就采用在，对吧？是是AGG对吧？AG和第三个我我我采用哪种方式？就是我作为比如说我现在作为一个用户去选的话，对，或者是说哎我现在在我的这个机器上面去做一些部署的话，我用哪种方式？对。嗯，那么话我们首先要看我们这个嗯对用户来说，我们这个机器的它的嗯资源是肯定是有限的嘛，它我们要看能不能，如果我们要做PD分离的话，我们肯定至少就要用，那至少要准备就是两套能够放下模型的这个资源机器。嗯，所以这个如果做PD分的话，对资源压力会稍微大一点。然后第二点是如果我们用户想要嗯TTF，其实嗯PD分离的话是不一定是TTF是会降低的，因为嗯PD分离的话它嗯带来了两点那个比原本嗯PD混布在一起的是有点差别，两点一点是它会有一个PD的TPH传输时间嘛，第二点是呢它会有两两个节点它各自的一个请求等待的时间，所以它其实是不一定能够优化TTF，那它一它基本上都是能够优化Decode后面的这个这个这个输出的，因为当我们的Decode没有这个Prefill的影响之后，就不会有穿插突然来一个Prefill的嗯请求进来，然后因为Prefill往往是需要很比较长的计算时间，它会拉高这个Decode的嗯一个一个Message跟Message之间的ITL，会使得这个ITL会增大，如果我们PD分离之后，我们可以让这个ITL的嗯就高位数的ITL可以压下去，可以让嗯ITL稍微的平滑一点，然后嗯然后嗯如果用户这边他需要的是一个就是嗯用户非常流畅的服务，就是一个的话，我们一般就会想要去做PD分离，不让Decode转成Decode上。OK，所所以所以你的意思是说，如果是说在资源充足的情况下，然后用户想要一个比较比较流畅，而不是就是比较顺畅，比如说可能不会不会存在这种呃蹦Token的这种情况的话，要采用PD分离是吧？对对对，然后如果是用户使用的是一个离线处理文档的话，那可能嗯可能出直接充分利用好所有机器直接混布也是可能，这个要具体测试一下，我觉得这个要还是要看具体情况具体测试，嗯不一定是一一定是最优，对。OK，OK，所以我我除了除了就是比如说这个比较底层的，你们自己会做一些上层的东西吗？比如说做一些Agent的开发呀，做一些Harness层的东西吗？嗯，Agent开发我们也有做，就是比如我们有做过一个，嗯，因为我们是自研芯片嘛，这自研芯片我们写算子其实是一个稍微比较困难的任务，就我们自己要写一个自己在自己的一套编译环境里面去写算子，然后我们就做了一个那个可以嗯就是自动化去，嗯也不能说自动化，就是让AI去去嗯可以参考我们之前的算子库，然后去嗯写一些相对于嗯简单一点的算子，或者是简单一点扩展能力或者是优化之类的，我们做了一个算子优化的这样Agent。怎么做的嘞？嗯，这方面主要是嗯一方面第一点肯定是需要我们的算子同事的一些过往的优化经验和知识在里面，然后然后第二点还要去就准备好，就是他要能够看他整个嗯就算子库里面的一些嗯算子库里面就嗯我们是直接把它整把整个我们的算子库都能让他看，然后去让他直接在算子库里面进行优化的。",
+      "paragraphIds": [
+        "P026",
+        "P027",
+        "P028",
+        "P029"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 7,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-007.private-billing.raw.json",
+        "sha256": "ae1cd55a7ccdac1338db2b5d7b3d50bb3590fd4c7cbc0c9588e1739a8b3aff05"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-007.mono-16k-48kbps.mp3",
+        "sha256": "b2c3da5f46f219f21d2a55d4f9b3660eb6deed3e605062034ba9806fa29b7c0c",
+        "startSample": 28780800,
+        "endSample": 33577600
+      },
+      "sourceRange": {
+        "startSeconds": 1798.8,
+        "endSeconds": 2098.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 786,
+        "total_tokens": 4534,
+        "seconds": 300
+      },
+      "globalStartChar": 9728,
+      "globalEndChar": 11280,
+      "textUtf16Length": 1552,
+      "text": "然后这是首先是它，这是一些前置知识。然后第二点是我们要给 Agent 一个能够去能够去有反馈，可以能反馈的一个迭代的平台。然后我们会给它一个容器，给它一个开发开发容器，然后我们在里面，然后我们也有些单元，就是算子上面的直接单元测试，专门测试算子的。然后可以让 Agent 直接去根据根据我们的每次单元测试的算子，然后分析它的给出些 profile 信息，然后再去让 Agent 去根据这些 profile 信息再去迭代的进行优化。大致是就是这方面。嗯，我有两个问题啊。第一个是说，听上去你刚刚说的那些东西，其实比如说我本地一个 Codex 啊，或者是我本地，对，本本地的这些 personal 的 Agent 呢，其实只要你有，比如说 skill 啊，或者是你给他一个很明确的 goal，他就能做了，对吧？对对，其实我们就是在我们 Agent Codex 里面，然后去给他加了一个 skill，然后把这些能力就是包装成一个 skill 的，对。其实没有做成一个没有做成一个就整个 Agent。嗯，如果现在如果，对对，如果现在现在让你做一个，就比如说，比如说因为这个东西还不能工程化嘛，对吧？你可能只是只是只是你你自己本地，或者是说大家工程师手里面，对吧？如果我现在要工程化，我批量的就说这以后的算子就是 Agent 完成，算子优化全部是 Agent 完成，它自己去 loop 掉，对吧？通过我们的就是这个一些标准，对吧？它自己就 loop 掉，对吧？如果这个的话，你要你要怎么做呢？就是我我们现在就是比如说我们现在就有个目标，公司就有个目标，哎我们算子这件事情算子工程师消灭掉了，算子这件事情我就直接 Agent 的全部全部干掉了，我要把这工程化做起来，比如说我就搞一个对，类似于就非常标准化的一个，怎么做呢？你可以想想，比如说，对你你可以想想，对，比如说现在就是说可能少量的人去做一些探索性的事情，对吧？就是算子一些新的一些这种优化的方法，做一些探索的事情。但是一些比如说很固定流程的事情，这些东西我们全部把它做成这个，让 Agent 去干了，然后人人其实人就不用插手了。对，如果这样，就是我们要达到这种状态的话，我就举个例子啊，比如说我现在有 10 个工程师做这个算子优化，那其实我后面只要保留两个人，哎，两个人你就专门的做一些这种研究，对吧？那其他的就 Agent 就 Agent 帮我去做了，对吧？帮我们去跑了，对吧？那如果我举个例子啊，现在让你干这件事情了，那你怎么去把它工程化掉？嗯，因为我我这边没有那个那个 Agent 真整整个 Agent 落地的经验，所以我就就就就畅所畅想吧，我就可能不一定，嗯，就不一定能落地，就是我我想一想，然后假，假如我们要，就是相当于完全替代一个算子工程师的工作的话，嗯。那么我不太了解现在 Agent 是都大多数是怎么怎么做的，就是如果是从从一个朴素的想法的话，那么一个算子工程师，那么他首先是还是那样，刚才说的，有时首先要有前置知识，然后他会需要一个反馈，然后他然后再根据。假设这些都有了，假设这些假设这些都有了，然后但是呢这些东西可能是需要你自己去搭一个 Knowledge base。嗯。需要去搭一个 Knowledge base，那么我们就从这个算子上面的一个 Knowledge base 嘛，去想一下它需要哪些 Knowledge 嘛，那么它嗯。我我我的意思是说假设这些东西我们都有了，我我现在就是，对我现在问你的不是一个专业领域的，不是说啊一个算子工程师需要哪些 Knowledge base，不是一个专业领域的，我现在问你的是一个工程问题。对，我现在就要把这个东西搭起来，工程上我要怎么做？你可以畅所欲言，没关系，你你不用怕怕那个，你觉得可能。",
+      "paragraphIds": [
+        "P030",
+        "P031",
+        "P032",
+        "P033",
+        "P034"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 8,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-008.private-billing.raw.json",
+        "sha256": "0f71af35d692d5692e57b2908b7be24accdb3c4ddd08fb951ac123379f7fe6aa"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-008.mono-16k-48kbps.mp3",
+        "sha256": "0a9627ee876324b299de4d7658bf04b3e2f3e60b90f97d1a37ce0203ff4191b7",
+        "startSample": 33577600,
+        "endSample": 38374400
+      },
+      "sourceRange": {
+        "startSeconds": 2098.6,
+        "endSeconds": 2398.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 760,
+        "total_tokens": 4508,
+        "seconds": 300
+      },
+      "globalStartChar": 11281,
+      "globalEndChar": 12716,
+      "textUtf16Length": 1435,
+      "text": "啊，这个不是成熟的想法，或者没关系，我们只是在探讨。嗯。嗯。 Knowledge base，那么一个 Knowledge base，我觉得最简单的就是它直接就做成一个 GitHub repository，它做成一个仓库嘛。啊，你你拿你拿你拿这个这个这个 GitHub，你拿这个 repo 做做你的，类似于做你的做你的 rag 是吗？做你的做你的数据库。啊，嗯，做检索。如果如果要做成如果做要做成一个数据库的话，嗯，其实我还是更倾向于用文件文件这种形式，就是一个仓库，一个文件形式。因为因为我们如果做成数据库的话，我们要去后面，因为知识它肯定是要变化的嘛，它如果是我们再再做成一个普通的文件文件仓库的话，更方便于就是人上面去给它，嗯，可能再添加或者修改或删除这些东西。那如果做成数据库的话，我们可能要去，嗯，每次修改之后我们要去把整个数据库进行重新洗一遍，可能会，嗯，在更新上面会比较麻烦一些。嗯，好，假设我们现在就是把它存到了 GitHub 里面，嗯。嗯，哦，嗯。那然后就是我们要让这个嗯 Agent 它能够嗯它它能够方便去读这个嗯读这个读这个知识库吗？嗯，我你先你先你先不用想这些细节，你先框架上给我拉，就是拉出我怎么做，对，先不用想这些细节，对。哦，然后嗯，然后再后 Agent 还需要去去实际的编写和嗯，就是他要去编写代码，他总要去编写代码，然后再去去编译去运行嘛，然后他需要一个环境，他需要一个嗯，他需要一个开发的这样一个环境，因为算子公式他也需要一个环境的嘛。我们需要给他搭建一个嗯可能是容器环境或者是个沙盒环境，然后他里面是有一些开发工具的，去给他去，他可以去调用一些 profile 工具，可以去调用一些测试工具，可以调用一些那个写代码的工具，然后去嗯让他去在里面进行一个工作，他需要一个这样一套环境。嗯，然后嗯，然后就是还需要嗯他给他要嗯之前说的那个给他设定一个目标去嗯，然后去根据之前他之前测试或者是测试之前 profile 的一些反馈，然后去嗯进行一个迭代，这里应该就看看模型能力了吧。然后再呃，然后最后最后再根据一些他的嗯他的 benchmark 结果测试结果和一些 profile 的情况，然后进行一个嗯进行一个结果交付，对。嗯，好的，我们聊点你擅长的吧，哈哈哈。对，比如说啊，嗯，好，比如说我们怎么去让嗯同样的显存去放下更多的 token。嗯，同样显存放下更多的 token，我们就是想要去让这个显嗯显存更利用化，然后那么嗯首先我们这个总整个显存它是分成几部分的嘛，它第一部分它是模型权重，然后第二部分是嗯激活值，然后还有是它大还剩下的大大头就是它的 cache，那么我们就尽量让这个 cache 变多或者是更充分的利用。那么第一个方法就是之前提到的 AWQ 或者是其他的 GPTQ 之类的量化方法，把那个权重部分给压缩，然后可以省下一部分显存。然后第二部分我们要想要更充分的利用这个 cache，那么可以去采用一些把 cache 给进行一个量化，比如我们采用一个嗯我们传统的是 BF16 的精度进行一个 cache，我们可以用 FP8 或是 FP4 之类的低精度进行一个 cache。对，或者是如果还想要嗯更长的承载更长的上下文，我们可以嗯可以尝试一些 Q CPU 嗯的上面的卸载，可以开始卸载，卸载到 CPU 上，或者卸载到可能更远端的情况，把一些旧的还用不到的暂时没有嗯没有唤起的一些请求的 cache 给进行卸载。嗯，再再进一步我们还。",
+      "paragraphIds": [
+        "P035",
+        "P036",
+        "P037",
+        "P038"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 9,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-009.private-billing.raw.json",
+        "sha256": "c5dd7c060b93ba8b20f5bdab5d00224ba7c54ee2b8efdb1d0463fc5300f48de2"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-009.mono-16k-48kbps.mp3",
+        "sha256": "fc635dc7bd2f54a4a435985316142aec3ca7be07be6aed7f5029150ff1b7eee7",
+        "startSample": 38374400,
+        "endSample": 43171200
+      },
+      "sourceRange": {
+        "startSeconds": 2398.4,
+        "endSeconds": 2698.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 3748,
+        "output_tokens": 884,
+        "total_tokens": 4632,
+        "seconds": 300
+      },
+      "globalStartChar": 12717,
+      "globalEndChar": 14502,
+      "textUtf16Length": 1785,
+      "text": "可以扩大我们的并行化，就我们需要加机器了，去添加更多的计算资源，然后把这个池子也可以扩大。嗯嗯，对，大致就这些。OK，那呃我们就拿普通的这个这个 attention 来说的话，呃，为什么历，比如说历史的 token 越来越多，那为什么显存会变大？现在如果让我估算一条这个请求大概要占多少 KV 的显存的话，大概我需要提供哪些参数去去估算出来？嗯，因为我们一条，嗯，首先它请求是首先它 KV cache 为什么会变大，是因为它我们每一次需要嗯一一个个字要吐出来，我们每产生一个字，它就每产生一个 token，那么它就是有有一个对应的 token 的 KV cache。所以它嗯我们当这个我们输出的字越来越多的时候，我们这 KV cache 的也就会所需要 KV cache 也就越来越多。然后嗯嗯我们要估算一个一个一个 token 的，我们假如我们要估算一条请求的那个能不能承载，能不能放下它所需要占的缓存容量的话，我们啊首先我们看这个模型它的嗯这个 attention 的这个维度，它我们要看这个它的它的 key head head 数，还有那个 key 的那个 dim 数，然后去看它的嗯 key key 的维度，还有那个 value 的维度，我们还要去看它的嗯这个 attention 的结构，它是一个 M L A 的，还是一个嗯 G Q A 的，或者 M M Q A 的。如果它是 G Q A M Q A 的话，我们还可以它它它的那个嗯一个 query 会对应嗯就是一个 key 它会对应多个 query，那么这个时候我们 KV cache 是相对于这说是会是就节省了一些。嗯，所以我们需要看这个 attention，尤其是要尤其要看 attention 里面的参数的配置，它的 head dim，它的 head head head number number of head，然后还要看它的结构，然后还然后再我们再看模型里面一共多少层，然后嗯之前的 KV KV 是两份，2×2，然后嗯我们乘一个 head dim，然后再乘一个 head 数。然后然后再乘一个我们总的一个层数，然后再根据我们的嗯那个存储的数据精度，就 BF16 我们要去乘以 2，就它两个字节，如果 FP8 我们就乘一个嗯这个我们要看它的那个他们的量化的那个 skill 的大小，skill 的那个 group size，然后大我们假设我们就乘一个 1，然后嗯就可以乘 1，然后我们就这个就是一一个 token 占的那个 KV cache 空间，然后我们再看我们整条请求多少个 token，我们就需要乘乘多少 token 的 number。好的，嗯，好，比如说你呃你在调的时候出现了一次乱码，你怎么查这个原因呢？嗯，乱码的话一般来说是上面就是模型的精度问题，然后精度问题的话，嗯，首先乱码是一个相对比较嗯明显的特征，因为嗯乱码的话就从经验上面来看，一般来说都是因为模型里面出了出现了 NAN 或者是 Not a Number 或者是 INF，然后这种情况下的话我们会去嗯逐层的去看这个激活值从哪一层或者是哪一个算子之后去产生了一些嗯异常值，然后我们去这里面我们需要逐层的去嗯导出这个 Tensor 或者是打印 Tensor 啊去检查这个 Tensor 里面的嗯有没有出现异常值，就是一个就就逐层定位，去一层一层去看，然后当然我们首先要去看它是从，就它输出是从哪一个 token 开始的，然后在那一次的那一个 step forward 的迭代的时候我们去进行一个导出 Tensor 或者打印，因为不然的话我们会导出大量的 Tensor，可能放放放都放不下，对。对，主要是先从 step，先从那个 token 的 step 开始定位，然后再逐个定位到层，然后再从层然后定位到算子。嗯，好的，好嘞，我我这边差不多这么多问题了，对你看看你这边有没有什么问题要问我的。嗯嗯，好的，呃，之前好像已经问过一些问题，就是我们测试上相关的工作，嗯。嗯嗯，对，其实我们除了这个相关的工作以外，其实我们是需要去呃会需要去去比如说开，就是我刚刚说的，可能会需要去开发一些这种 agent 的去把，对，去把我们的工作其实做的，呃，我我们倒不是为了是说把团队去去去去就是去砍掉啊，我们其实是为了让就是让工作效率更高，对，让。",
+      "paragraphIds": [
+        "P039",
+        "P040",
+        "P041",
+        "P042",
+        "P043"
+      ],
+      "textRoundtripVerified": true
+    },
+    {
+      "segmentIndex": 10,
+      "response": {
+        "path": "outputs/managed/interview-video-analysis/transcripts/transcribe-nvidia-20261206-part-010.private-billing.raw.json",
+        "sha256": "15cb66edead5649d8599e9a228a98e0bdf72d0183305f1b7dd0695c5a935de5c"
+      },
+      "audio": {
+        "path": "work/managed/interview-video-analysis/derived/nvidia-20261206-full/interview-nvidia-recording-01.segment-010.mono-16k-48kbps.mp3",
+        "sha256": "95b3dca049197ca683ae5ed77d742e3c307f5696322783e5302c3ed3ba5a9b70",
+        "startSample": 43171200,
+        "endSample": 46468438
+      },
+      "sourceRange": {
+        "startSeconds": 2698.2,
+        "endSeconds": 2904.277375,
+        "precision": "whole-audio-segment-only"
+      },
+      "model": "qwen/qwen-audio-3.1-asr-flash",
+      "receipts": {},
+      "usage": {
+        "input_tokens": 2576,
+        "output_tokens": 701,
+        "total_tokens": 3277,
+        "seconds": 199
+      },
+      "globalStartChar": 14503,
+      "globalEndChar": 15819,
+      "textUtf16Length": 1316,
+      "text": "对，可能让就是同样的人可能能做做更多的有意义的事情。嗯嗯嗯，明白。然后刚才也就是您一直在提到就是Agent这种，只做一做一整个Agent。那么我我我我想问一点，就是嗯，我觉得为什么就是一定要做一整个Agent，而不是只是一个Skill？就是什么样需求是真的必须要做一整个Agent？呃，其实其实我其实对，其实我更想知道的是说，首先啊，你一个大的Skill对于Token来说，对于Token的消耗来说，肯定是就是你你单个Agent再加上一个大很大的Skill，且不说模型的Follow程度好不好，呃，在Token消耗上面也是比较比较厉害的，对不对？那我们其实从从比较省Token的角度来说，我们也不推荐说啊一个Agent，然后一个非常大的一个Skill，对不对？我们还是希望比如说能能有一些固定的，我举个例子，一些Pipeline，一些Work Flow，我们就可以插一下，对不对？嗯，这是这是这是从这个Token消耗的这个角度来看，对不对？第二个是说我们也不是说所有的东西都是在比如说我自己本地的Personal Agent里面，我们肯定是希望把它比如说搬到云端或者怎么样，那让它自己去跑，对吧？比如说定时跑，定时跑，或者是说有工程中工程去触发，或者怎么样都是OK的，我们肯定不希望是说还需要人在本地去，我我我自己去去，对对吧？我肯定是希望非常工程化的，对吧？就是完全自动化的，就不需要人来触发。对，因为你很多事情你做到最后你肯定要工程化、自动化，这才能提效嘛，对吧？不可能是说哦，我今天来了个事情，我本地触发一下，哦，已经跑好，我今天工作完了，已经跑完了，我今天工作完了，不是，那肯定很低效，对不对？明白明白。嗯。哦，所以我们需要一个更加就是专用化、垂直化的一个Agent。然后它是一个云端的，对，然后它是一个云端的，明白明白。它是一个，对，应该说它是一个云端的，然后它比较是一个相对来说稳定的，相对就是云端的，相对来说稳定的，因为比较省省省Token一些，就该用代码的地方我就用代码，对吧？该用Agent能力的地方我就用用Agent能力，对吧？它不一定非得是Agent，它有可能某一些地方它都是代码，对不对？某一些地方都是一些脚本，就是它的Skill可能只是只调一下这个脚本，对吧？或者怎么怎么样，对吧？就这样这样也比较省Token嘛，不是所有地方我都要都需要，比如说我有些很固定的一些东西，我不可能每次都用AI去帮我搞，对吧？这样也也也很也不省钱，对吧？对对。而且有一些东西其实我很稳定的东西，我完全没有没有必要这样子，对吧？还引入了一些引引入一些变化，对吧？嗯。是。而且你从工程上的角度来看，你将来肯定是你希望直接托直接托管嘛，对吧？你可能人最后Review一下结果，而不需要是说啊我人还要触发，难难道我一天的工作我坐在这边，然后我让Agent跑一下，跑完了之后，哦，Agent跑完了，然后我的工作也做完了，对吧？嗯。啊，明白。嗯。嗯，懂了，可以，啊，谢谢谢谢。哎呀，你你看还有没有其他的问题？哈。嗯，好好，那没没有问题了，嗯。嗯，好，那今天谢谢你哈，那今天就先这样，好，周末愉快。嗯，好，谢谢，好，再见，嗯。好，拜拜。嗯。",
+      "paragraphIds": [
+        "P044",
+        "P045",
+        "P046",
+        "P047"
+      ],
+      "textRoundtripVerified": true
+    }
+  ],
+  "segments": [
+    {
+      "id": "P001",
+      "segmentIndex": 1,
+      "startChar": 0,
+      "endChar": 361,
+      "segmentStartChar": 0,
+      "segmentEndChar": 361,
+      "sourceRange": {
+        "startSeconds": 0,
+        "endSeconds": 299.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "另外一键一键一键拉起来对吧？对那那比如说我要我要看一下功能是不是正常，比如说最基本的一些API call是不是都OK对吧？以及是说啊你说作为这个Agent调用的是不是OK对吧？这最基本的功能对吧？然后还有比如说嗯嗯这是这是这是这是之一了，比如说还有一些这种评测做一些Benchmarking啊或者等等，对我所以我我我不确定啊你对这个工作的预期哈换工作的预期，所以我先先要了解一下嗯。可以可以可以我我可以我嗯我可以就是我觉得这方面也是嗯我我也是想做的，就是因为我觉得这个现在嗯可能AI Agent然后越来越多了，我觉得测试方面的工作其实我觉得可能是更加重要的，应该是比之前更加重要，因为它可以防可以守护一些嗯AI上面的边界问题，还还能指向一些AI镜头的一些功方向，所以我觉得测试也是嗯也是一个值得做的方向，有时候我愿意做对。"
+    },
+    {
+      "id": "P002",
+      "segmentIndex": 1,
+      "startChar": 361,
+      "endChar": 749,
+      "segmentStartChar": 361,
+      "segmentEndChar": 749,
+      "sourceRange": {
+        "startSeconds": 0,
+        "endSeconds": 299.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "好的好的OK，然后嗯你看你现在我我们大概聊一下你的项目哈，嗯你现在嗯我看你写的这个在在这个中号新一现在做VRM在自研的AI芯片上的一些对架构的适配，对对呃你是基于开源的上面去做吗？对我们是在嗯哦我简单介绍一下，就是我们是嗯VRM它是本身一个是一个开源的推理框架嘛，然后我们是做了一些在自研芯片上的硬件插件，然后让能够嗯VRM能够支持在我们自己的自研芯片上面的一些嗯模型的部署模型的运行，然后对然后在这里面然后啊您说你说你说你说你说啊，然后在这里面然后我们就需要去把这个嗯设备框架，那么把我们这个自己这个硬件插件然后插入到那接入到我们那个原本的VRM里面，然后我的主要工作就是做这些模型上面适配，因为就算插入之后还要去看这个模型能不能正常跑通，还有一些很一系列的问题啊，比如说精度问题，比如说稳稳定性，还有一些性能问题的性能问题上面，然后需要去定位和修复，然后主要就是这些工作。"
+    },
+    {
+      "id": "P003",
+      "segmentIndex": 1,
+      "startChar": 749,
+      "endChar": 1149,
+      "segmentStartChar": 749,
+      "segmentEndChar": 1149,
+      "sourceRange": {
+        "startSeconds": 0,
+        "endSeconds": 299.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "OK，所以你你类似于做了个Adapter这一层是吧？嗯对对对，一个一个插件是吧？对对是的。OK，OK好，那我聊一下你的这个GLM的项目吧，5.3 Flash的这个对你你大概讲一下你你你做的工作，这是你自己做的吗？还是说嗯这是在框架这这个层面上是我我自己做，然后在我们的嗯当然还有我们这个模型它还是需要一些算子，然后需要一些运行时功能，然后在那个它里面的算子还有运行时是由那个我们的算子同事还有运营同事有一些支持上面的工作，然后最后模型的部署也是要上线到我们的云服务上面，然后云服务团队然后也去承担最后那个模模型部署上面的工作，然后我简单介绍一下这个模型，然后这个模型大概是一个320，21B的模型，然后总参总参数量是320B，然后它激活是嗯是18B，然后它是一个稀疏的混合架构，它稀疏就稀疏在它的Attention，它采用了那个Spars的MLA，它MLA上面是稀疏，然后混合主要体现在它的还采用了线"
+    },
+    {
+      "id": "P004",
+      "segmentIndex": 1,
+      "startChar": 1149,
+      "endChar": 1444,
+      "segmentStartChar": 1149,
+      "segmentEndChar": 1444,
+      "sourceRange": {
+        "startSeconds": 0,
+        "endSeconds": 299.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "性注意力，它在采用了KDA的线性注意力，所以嗯两种注意力混合在在一起，然后我们这边是采用了AWQ INT4的权重进行一个量化，然后量化。呃我我有几我有几个问题啊，那您问您问。我有一个我有一个问题啊，就是说呃呃一个是说你刚刚说的这个它的混合的架构，它的混合的架构比如说跟这个传统的这个架构就是呃不同的点在哪里？然后对于你们这个工作的这个嗯影响，因为它的它的这个架构不一样嘛，所以你们需要做一些比如说额外的适配，就是对于你们来说这个呃工作量在哪里？这是第一个问题啊，然后第二个问题是说呃为什么你们决定是做INT8的这个呃呃INT4对哦INT4的，为什么你们是做这个INT4的这个这个精度呢？嗯。"
+    },
+    {
+      "id": "P005",
+      "segmentIndex": 1,
+      "startChar": 1444,
+      "endChar": 1659,
+      "segmentStartChar": 1444,
+      "segmentEndChar": 1659,
+      "sourceRange": {
+        "startSeconds": 0,
+        "endSeconds": 299.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后然后第一个问题是它与传统的那个模型之间的差别嘛，你它的传统模型之间差它最主要的就是KDA那边它是一个线性助力，那么线性助力和传统的Full Attention的之间区别就是它在于它的Cache是不一样的，它传统的那个Attention它是KB Cache，它每一个Token它都有对应的K和V然后进行保存下来，但是在嗯KDA里面它的嗯Cache是是类似于一个Checkpoint的机制，我们是它一一共两部分Cache，一部分。"
+    },
+    {
+      "id": "P006",
+      "segmentIndex": 2,
+      "startChar": 1660,
+      "endChar": 2025,
+      "segmentStartChar": 0,
+      "segmentEndChar": 365,
+      "sourceRange": {
+        "startSeconds": 299.8,
+        "endSeconds": 599.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "是卷积的尾部，一个是是递推的矩阵。然后这两部分它都是随着我们这个模型的呃一步步前，一步步前向，它都会去直接在原地进行更新的。然后如果是嗯，就我只需要它前一步，然后进行更新到下一步。所以它如果是呃它它，所以我们如果要保存到，保存这个 cache，能够使它回退的话，我们就要去保存每一次的 checkpoint。然后这个 checkpoint 嗯它的大小，它跟那个 MLA，然后 MLA 它是一个类似于正常的 full attention，它的每个 cache，每一层的，嗯每一个 token 的 cache 它都需要保存。然后它就需要嗯嗯最大的工作难点就在于我们需要去管理这个不同的缓存。然后在这里面，然后 VM 它是嗯它因为线性注意力它本身它还没有收敛到一个嗯各家都用一同样的模式，有的有的可能它有 DC 矩阵，有的它可能是卷积。"
+    },
+    {
+      "id": "P007",
+      "segmentIndex": 2,
+      "startChar": 2025,
+      "endChar": 2312,
+      "segmentStartChar": 365,
+      "segmentEndChar": 652,
+      "sourceRange": {
+        "startSeconds": 299.8,
+        "endSeconds": 599.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "所以，为了去兼容这个情况，所以它采用的缓存池是一个把三全部，整个模型的全部的线性注意力它都共享到一个 int8 的一个连续分布的连续排布的一个池里面去。然后每次当我们嗯每每一个计算算子，当它需要一个池的时候，它从从一个一整块池里面去 view 和 view 就是去只只看或 slice 只看里面中间嗯呃部分的 buff，然后进行复用嘛。但是我们的芯片里面它是需要每一层就是独立分配，然后需要去连续内存访问的。如果是这种采用这种 view 和这种 stride 的访问方式的话，就会产生一个很严重的就性能退化，在我们的芯片里面它会去嗯就走到一个很慢的一个 copy 路径去了。"
+    },
+    {
+      "id": "P008",
+      "segmentIndex": 2,
+      "startChar": 2312,
+      "endChar": 2701,
+      "segmentStartChar": 652,
+      "segmentEndChar": 1041,
+      "sourceRange": {
+        "startSeconds": 299.8,
+        "endSeconds": 599.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后我们我这里的主要工作就是把这个里这里的这个这个 cache 池给进行一个重新的这个分布管理，然后主要是把这个全部共享的先是拆成了呃一共这个模型里一共有 34 层的 KDA，那么 34 层我们就需要 34 个 34 个独立的池，然后每一个池里面我把那个卷积卷积尾部和 DC 矩阵给进行分开来，然后就变成两，每一个每一个 cache 池它都是连续的，然后也是形状是就是最友好的。嗯然后嗯对，这里是一个主要的工作点，然后第二点刚才您问的是呃是什什么来着？啊，你是说你们选了，你们把它做了这个 int4 的这个。对对对，就我，对，为什么你们选，比如说对，有很多其他精度，为什么你们选 int4 去做量化？嗯。嗯，有很多其他的精度。嗯，我们首先是我们想要去考虑这个量化，然后但是嗯其他的精度您指的是嗯嗯像是 F F P 八， F P 四这种是吗？对， F P 八， F P 十六，对。"
+    },
+    {
+      "id": "P009",
+      "segmentIndex": 2,
+      "startChar": 2701,
+      "endChar": 2978,
+      "segmentStartChar": 1041,
+      "segmentEndChar": 1318,
+      "sourceRange": {
+        "startSeconds": 299.8,
+        "endSeconds": 599.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "嗯，因为因为 F P 八和 F P 四这个在硬件上面支持的不是很好，因为它需要，如果我们要原生的去跑 F P 八， F P 四的话，它需要是原生的硬件支持嘛。但是如果是我们要去转一个反量化的话，那么其实嗯如果我们嗯我们还希望去对齐这个呃实际的这个数据集上面的精度，所以我们 AWQ 这种量化它可以去呃按照我们实际的这数据集上面的那个呃激活值，然后去判断哪些权重是那个更重要的，哪些权重是不重要的，它可以去做一个呃有有按照激活值激活值敏感的这种量化。如果是 AP8 AP4 的话，嗯它可能就嗯就是一个比较通用的一个低精度的方法，它没有一个激活值上面的感知。"
+    },
+    {
+      "id": "P010",
+      "segmentIndex": 2,
+      "startChar": 2978,
+      "endChar": 3289,
+      "segmentStartChar": 1318,
+      "segmentEndChar": 1629,
+      "sourceRange": {
+        "startSeconds": 299.8,
+        "endSeconds": 599.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后嗯采用量化这个想法是本身就是因为嗯在我们这个嗯我们这芯片上面它的带宽是相对比较小的，然后它的算力是相对比较大的，因为我们是一个类似于 TPU 的方式，然后它的嗯它的采用的是非常大的一个脉动阵列，然后它的算，Matmo 的一个算力它是非常强大的，然后我们是希望去降减少这个 memory 上面的一个 bound，把那个嗯我们权重的占用的空间变变小。所以我们是肯定是想要去做一个量化，然后第二点还有个是，因为我们把权重进行量化了之后，我们的嗯单一台机器里面，一台机器里面我们的卡上面的显存它是有限的嘛，它我们把那权重进行嗯进行一个量化压缩之后，我们可以把更多的显存去用于 cache，然后我们可以支持更长的上下文，可以让。"
+    },
+    {
+      "id": "P011",
+      "segmentIndex": 3,
+      "startChar": 3290,
+      "endChar": 3650,
+      "segmentStartChar": 0,
+      "segmentEndChar": 360,
+      "sourceRange": {
+        "startSeconds": 599.6,
+        "endSeconds": 899.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "我们最长可以让呃在一台机器里面就可以直接去呃那个吞吐呃1兆上下文，所以是我们希望上下文更大，所以这主要是这两点。嗯，呃，听上去你你你做的事情其实还蛮蛮底层的，不是上层的一些，比如说 Agent 的应用啊之类的。对对，是。所以对，所以我我想问一下，你有在面其他的模型公司吗？嗯嗯，也有在也有在那个在面一些公司，对。哪哪些公司在面？嗯，在面，我们我我是还是往芯片上面面的比较多点，在跟平头哥和那个昆仑芯在面。啊，平头哥和昆仑芯。 OK， 哦，所以你你你还是在深耕在芯片这块的是吧？对对，就是之前的，我们现在的现在的工作都是在芯片这块比较多一点。嗯嗯，但是听上去你做的工作也不是说是做一些，呃，你你是在做芯片跟，就是把模型在你们芯片跑上，能跑起来当中的一个 plug in 层嘛，对吧？听上去你也没有做，你也没有做芯片的事情。"
+    },
+    {
+      "id": "P012",
+      "segmentIndex": 3,
+      "startChar": 3650,
+      "endChar": 4046,
+      "segmentStartChar": 360,
+      "segmentEndChar": 756,
+      "sourceRange": {
+        "startSeconds": 599.6,
+        "endSeconds": 899.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "对对对，芯片嘛，对对对，芯片嘛是更底层的一些算子，可能和一些硬件，他们在做更芯片更更直接的一些工作，对。我们是更相当于是一个软件软件上层的一个中间过渡，对。你为什么不考虑去，比如说一些，呃，类似于这种大模型的一些，你你有接触过吗？嗯。嗯，您说是那种直接就是模型公司，像 Kimi 或者 Deepseek 这种是吗？嗯，这种是我我倒没有接触过，其实没有去，没没有去，没有接接触过，对，实际还没问过。哦， OK， 所以你现在那个呃就平头哥和昆仑这边大概什么进展啊？现在还在面吗？还是什么？嗯，对，在二面三面左右。好的好的，那那边是什么岗啊？嗯，那边的话就嗯更就更直接一点，是我们就是框架开发岗，对。好的，你你觉得哪个对你对你来说可能你更想做？嗯。嗯，其实其实我觉得嗯如果是从技术方面的角度的话，可能是继续做框架上面的工作可能会更好一点。但是我觉得就是嗯英伟达的这个名气和诱惑力是我觉得是不一样的。"
+    },
+    {
+      "id": "P013",
+      "segmentIndex": 3,
+      "startChar": 4046,
+      "endChar": 4362,
+      "segmentStartChar": 756,
+      "segmentEndChar": 1072,
+      "sourceRange": {
+        "startSeconds": 599.6,
+        "endSeconds": 899.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "我觉得我可以在英伟达里面，我就可能可以学到一些，就是在框架以外的东西，可能可以更全面的了解整个 LLM 的生态。好，嗯，那个对了，那个你英文怎么样啊？呃，英文英英文一一般般吧。嗯，你你要不英语自我介绍一下？嗯嗯嗯，好，我试试看。嗯， Hi, I'm 沈英杰。 I'm I got my my master degree in applied statistic from Fudan University. Uh, right now I work uh work as a AI framework engineer at a AI chip company, uh focusing on uh PyTorch and VLM."
+    },
+    {
+      "id": "P014",
+      "segmentIndex": 3,
+      "startChar": 4362,
+      "endChar": 4745,
+      "segmentStartChar": 1072,
+      "segmentEndChar": 1455,
+      "sourceRange": {
+        "startSeconds": 599.6,
+        "endSeconds": 899.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": " Uh, in my daily work, I adapt adapt uh LLMs to our platform, uh and debugging accuracy accuracy stability and performance uh issues. Uh, I also work closely with my uh with the op- uh operator teams, cloud teams, and sometimes customers uh during my uh daily work. Uh, 行，那就这样吧。嗯，好的好的。好，那我们就接着你的项目。哦，对了，那个你刚刚做的题目你感觉怎么样？嗯，题目嗯题目还是有点难度的。啊，你你。可能也有点时间上的问题，就是嗯我们有的地方是之前是没有复习到的，这是嗯。你是自己做的吧？"
+    },
+    {
+      "id": "P015",
+      "segmentIndex": 3,
+      "startChar": 4745,
+      "endChar": 4915,
+      "segmentStartChar": 1455,
+      "segmentEndChar": 1625,
+      "sourceRange": {
+        "startSeconds": 599.6,
+        "endSeconds": 899.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "啊，那肯定是自己做，如果是如果是看了答案的话，那肯定是还都做对了嘛。嗯，好的。你是不是有有段时间没写了是吗？我看你有有一个。嗯，我我有一有段时间我在想吧，应该是，我一一直在写啊。哦，不是，我是说我是说你可能有一段时间没有手搓了。哦，你就是哦，对对对，是的是的。因为平时大多数还是在业务上面代码比较多一点，而且现在嗯怎么说呢，就是 AI 竞。"
+    },
+    {
+      "id": "P016",
+      "segmentIndex": 4,
+      "startChar": 4916,
+      "endChar": 5282,
+      "segmentStartChar": 0,
+      "segmentEndChar": 366,
+      "sourceRange": {
+        "startSeconds": 899.4,
+        "endSeconds": 1199.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "越来越多了，大多很多时候都在用类似于 Codex、 Code 的这种这种 Agent 来帮助工作，所以手上面确实有点生疏生疏了一些。对。嗯，你还记得有一条，有有有一个题目是那个 Get movie title 吗？ Get movie title 啊，您说是最后一题那个那个那个 Request 那个那道题是吧？对对，因为 Request 网页上面这个这个我是就就没怎么接触过，对，完，所以就比较生疏。因为平时没有用过 API 的东西。哦，因为我看你这题没有得分，有点可惜。对对，我我觉得这个这个我之前在之前在前公司的时候，在之前做那个，在国家控股做那个数据开发的时候，其实我是接触过一些 REST API 的。然后这里面我觉得就是要，我觉得去看一看这里面的这个标准格式，应该就很，其实很快就能够给他给他那个做对，其实就是有点忘了。"
+    },
+    {
+      "id": "P017",
+      "segmentIndex": 4,
+      "startChar": 5282,
+      "endChar": 5668,
+      "segmentStartChar": 366,
+      "segmentEndChar": 752,
+      "sourceRange": {
+        "startSeconds": 899.4,
+        "endSeconds": 1199.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "啊，所以你你之前做过一些，比如说这个后端开发呀，一些服务的开发，做过这些做过这些吗？对对对，之前是做，在那边是做了一些数据开发和数据质量检查，还有一些相关的工作，对。哦， OK。 比如说像像那个后端服务的开发，一个平台的开发什么的，这些没有做过是吧？平台的开发，您指的是就是 APP 后端这种是吗？像是像是 Java 后端，是您指的是这种意思吗？对，就类似于比如说你这个不是不是一个什么，我看一下啊。啊，你这是一个 API call 是吧？ Request。 就就类似于比如说比如说像像 Python 里面 FastAPI，我 host 一个后端，然后就快速暴露一个 API 这种。这个确实没有做过。啊，没有没有没有做，所以你的经验，哎，那你的工程经验主要在哪里呢？我工程经验就更多的是在这个，就是去适配模型上面，还有那个推理框架上面。对，推理框架的优化，经验比较多一些。"
+    },
+    {
+      "id": "P018",
+      "segmentIndex": 4,
+      "startChar": 5668,
+      "endChar": 5964,
+      "segmentStartChar": 752,
+      "segmentEndChar": 1048,
+      "sourceRange": {
+        "startSeconds": 899.4,
+        "endSeconds": 1199.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "明白，所以所以你的你的就是上层的应用，比如说做一些，就是 application 层的东西做的不是很多，对吧？对对。或者是工或者工程上面的一些开发。对对，稍微少一点。好的， OK。 OK， 好，让我们再再继续聊一下你的项目啊，因为那个我想问一下，是说你做这个 VRM 的这个这个这个模型接入的时候，我我举个例子啊，比如说，比如说我们现在梳理一下，我我用户输入一个，比如说你你举个例子，比如说我介绍一下上海，对吧？那从从从从收到请求开始，你完整的带我走一遍整个的过程，然后直到模型比如说返回我第一个字。嗯嗯嗯，好。第一个 token 给我，对。嗯，好。那么在，我就以 VRM 然后为举个例子吧。"
+    },
+    {
+      "id": "P019",
+      "segmentIndex": 4,
+      "startChar": 5964,
+      "endChar": 6364,
+      "segmentStartChar": 1048,
+      "segmentEndChar": 1448,
+      "sourceRange": {
+        "startSeconds": 899.4,
+        "endSeconds": 1199.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后 VRM 它里面是，假如我们那个模型服务现在收到第一个请求的话，我们它第一个来到的 AVR 模块是它 API Server，它的一在 API Server 里面，我们需要去把这个请求里面的里面的采样参数，还有和它的一个 message，然后去拼装成一个 chat，根据那个模型的 chat template，然后去拼装成一个模型能够接受的一个真真正输入到模型的一个文本，然后文本然后再去进行一个分词，然后分成 token tokens ID，然后然后再通过进程间的通信把这些打包好的数据，然后我们还需要去准备一个那个接收后面安静里面返回的一些 token 的一个一个一个一个 request，然后然后我们通过进程间通信把这个我们刚才打包好的这些 token ID 还有采样参数给发送给那个我们后面后台真正在执行模型计算的安静控，然后在安静控里面我们先进入到调度器里面，然后调度器里面我们会去根据这"
+    },
+    {
+      "id": "P020",
+      "segmentIndex": 4,
+      "startChar": 6364,
+      "endChar": 6517,
+      "segmentStartChar": 1448,
+      "segmentEndChar": 1601,
+      "sourceRange": {
+        "startSeconds": 899.4,
+        "endSeconds": 1199.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "个这个请求，它是否需要先 JSON template，JSON schema，然后去需要去编译一个编译一个 JSON 编译 schema，然后去看去看，因为这 JSON schema 后是后面采样的时候我们是否要规范化那个输出用的。然后然后我们到进入调度器之后，我们要去看现在是否有足够的资源进行一个分配。"
+    },
+    {
+      "id": "P021",
+      "segmentIndex": 5,
+      "startChar": 6518,
+      "endChar": 6918,
+      "segmentStartChar": 0,
+      "segmentEndChar": 400,
+      "sourceRange": {
+        "startSeconds": 1199.2,
+        "endSeconds": 1499,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "主要是要看两点资源，一点资源是嗯我们的KV Cache池它是否足够分配，然后第二点是我们在本批调度的时候，嗯我们需要需要是按照嗯Token来这样进行调度，我们先要看之前前面几批是不是已经有一些请求正在进行Decode或者是进行Prefill了，我们是啊VR里面它是优先已经嗯已经正在计计算的实验请求为优先的，然后先把它们进行一个调度分配，嗯分配好，然后再剩剩下的Token Budget，然后我们再去分配给新的请求，如果新的请求嗯它是新请求新来，它肯定是也是需要Prefill的，那么我们需要再进行嗯嗯就是在剩余的空间里面给它一些分配一些，如果它还有空间的话，我们给它分配一些那个Token Budget，然后去进行Prefill，然后嗯如果它有空间，然后我们进行调度到这一批了之后，我们进行发送到那个我们的后后面的嗯模型计算的Model Runner和Worker里面去进行实际上面的分配KV Ca"
+    },
+    {
+      "id": "P022",
+      "segmentIndex": 5,
+      "startChar": 6918,
+      "endChar": 7295,
+      "segmentStartChar": 400,
+      "segmentEndChar": 777,
+      "sourceRange": {
+        "startSeconds": 1199.2,
+        "endSeconds": 1499,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "che，以及是嗯准备它的嗯查询Meta Data，然后再进行模型计算，然后进行进行完一轮模型计算之后，它可能嗯其实一开始我们没办法把整个嗯上下文都进行放，都给你进行计算，所以我们一般都会去开启一个Chunk Preview，我们需要去嗯多次多把一一个Chunk一个Chunk的把刚才那来的那个新的请求进行一个Prefill完成，然后进行嗯多轮多轮的Chunk Preview之后，然后在最后一个Chunk的时候，我们可以去采样出来最后第一新嗯新的一个Token，然后嗯采样出了新的一个Token之后，嗯需要需要从GPU上然后再去把这个Token ID再拷贝到CPU上，然后再去嗯然后再嗯再从安全扣再返回到嗯API Server，然后最后再输出，然后就是输出第一个Token。OK，呃，你刚刚一直讲的是我们先Prefill然后再Decode对不对？对对对。"
+    },
+    {
+      "id": "P023",
+      "segmentIndex": 5,
+      "startChar": 7295,
+      "endChar": 7695,
+      "segmentStartChar": 777,
+      "segmentEndChar": 1177,
+      "sourceRange": {
+        "startSeconds": 1199.2,
+        "endSeconds": 1499,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "就过程对，那那实际上其实我们也有啊Prefill跟这个Decode同时进行的，对，所以就是嗯你大概讲一下这两个场景的不一样，或者就哪些是适配，什么场景可能适配嗯Prefill Decode分离，什么时候是在一起，对。嗯，如果是嗯PD如果是PD分离的话，我们刚才啊最后一个嗯Chunk进行Prefill完成之后，我们去已经产生了，这是我们嗯可能不就不做那个最后一那个直接的采样了，我们会去把那个嗯刚才请求那个进行Prefill完成之后，所属它所属的那一块KV Cache进行一个分，进行一个嗯嗯这个时候是不能直接归还，因为它是是需要把它锁定，然后去发送到那个Decode端，然后这里它会延迟做一个延迟归还，然后先把这个，然后到嗯然后嗯就是要给那个Decode端嗯进行一个相互的一个通信，一个注册，先要把让Decode端也准备好对应的那个KV Cache的池，就是我们要去进行一个可能通过RDMA可能会通"
+    },
+    {
+      "id": "P024",
+      "segmentIndex": 5,
+      "startChar": 7695,
+      "endChar": 8095,
+      "segmentStartChar": 1177,
+      "segmentEndChar": 1577,
+      "sourceRange": {
+        "startSeconds": 1199.2,
+        "endSeconds": 1499,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "过TCP可能会通过IB之类的通信进行，然后两边先要准备好，准备好之后再嗯就是注册，然后再嗯进行一个通信，然后通信的话一般有两种方式，一种一种是从嗯Prefill到Decode的，嗯就是嗯第一种是Prefill主动的一个Write，然后第二种是Decode的嗯往从Prefill那边去Read，然后嗯假如它是一个Write的机制的话，嗯它会嗯Prefill会先嗯就是主动去发起通信，然后去发送到嗯Decode刚才已经准备好了那个地址的显存块，嗯或或者是可能是Host CPU块，然后然后嗯然后到啊然后到嗯逐个全嗯当嗯Prefill全部发送完毕之后，它会最后再接一个通知，就是它已经嗯这个发这条通发送已经结束了，然后在Decode的时候，它需要保证它的嗯它这Prefill是发送完毕了，然后它才能够去消费，再去用这块嗯数据数据块，然后去然后再嗯再做一些数据嗯布局上的一个准备，它可能需要去调整成我们后面嗯"
+    },
+    {
+      "id": "P025",
+      "segmentIndex": 5,
+      "startChar": 8095,
+      "endChar": 8191,
+      "segmentStartChar": 1577,
+      "segmentEndChar": 1673,
+      "sourceRange": {
+        "startSeconds": 1199.2,
+        "endSeconds": 1499,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "后面Attention里面它需要的一个KV Hash的布局，或者是还要去嗯从Host再拷贝到我们的GPU或者是GPU上去嗯让这个像嗯GPU是能够直接用的，所以嗯这是一条嗯KV的一个传输的路线。"
+    },
+    {
+      "id": "P026",
+      "segmentIndex": 6,
+      "startChar": 8192,
+      "endChar": 8570,
+      "segmentStartChar": 0,
+      "segmentEndChar": 378,
+      "sourceRange": {
+        "startSeconds": 1499,
+        "endSeconds": 1798.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后刚才有提到是什么场景下要用这个PD分离，然后嗯我觉得嗯PD分离它主要是能够使得它P节点和D节点能够分开的进行一个嗯分开的进行一个并行策略的布局，然后嗯因为我们的P节点它是往往是计算密集性的，然后那个D节点往往是那个显存嗯嗯显存约束的，那么这个时候我们可以采用不同的那个并行方式，比如嗯在P节点上我们可以。对，不不好意思，对我我我的问题可能不是说嗯这个。你说应用场景是吗？对我说是应用场景，就比如说很明显就是PD分离的场景下，我可能第一个Token的TTF就会比较比较小，对不对？对我就大概是就是说我从一个用户的角度，比如说我现在部署嘛，对吧？我是采用PD分离呢，还是说我就采用在，对吧？是是AGG对吧？AG和第三个我我我采用哪种方式？就是我作为比如说我现在作为一个用户去选的话，对，或者是说哎我现在在我的这个机器上面去做一些部署的话，我用哪种方式？对。"
+    },
+    {
+      "id": "P027",
+      "segmentIndex": 6,
+      "startChar": 8570,
+      "endChar": 8970,
+      "segmentStartChar": 378,
+      "segmentEndChar": 778,
+      "sourceRange": {
+        "startSeconds": 1499,
+        "endSeconds": 1798.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "嗯，那么话我们首先要看我们这个嗯对用户来说，我们这个机器的它的嗯资源是肯定是有限的嘛，它我们要看能不能，如果我们要做PD分离的话，我们肯定至少就要用，那至少要准备就是两套能够放下模型的这个资源机器。嗯，所以这个如果做PD分的话，对资源压力会稍微大一点。然后第二点是如果我们用户想要嗯TTF，其实嗯PD分离的话是不一定是TTF是会降低的，因为嗯PD分离的话它嗯带来了两点那个比原本嗯PD混布在一起的是有点差别，两点一点是它会有一个PD的TPH传输时间嘛，第二点是呢它会有两两个节点它各自的一个请求等待的时间，所以它其实是不一定能够优化TTF，那它一它基本上都是能够优化Decode后面的这个这个这个输出的，因为当我们的Decode没有这个Prefill的影响之后，就不会有穿插突然来一个Prefill的嗯请求进来，然后因为Prefill往往是需要很比较长的计算时间，它会拉高这个Decode的嗯一个一个"
+    },
+    {
+      "id": "P028",
+      "segmentIndex": 6,
+      "startChar": 8970,
+      "endChar": 9358,
+      "segmentStartChar": 778,
+      "segmentEndChar": 1166,
+      "sourceRange": {
+        "startSeconds": 1499,
+        "endSeconds": 1798.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "Message跟Message之间的ITL，会使得这个ITL会增大，如果我们PD分离之后，我们可以让这个ITL的嗯就高位数的ITL可以压下去，可以让嗯ITL稍微的平滑一点，然后嗯然后嗯如果用户这边他需要的是一个就是嗯用户非常流畅的服务，就是一个的话，我们一般就会想要去做PD分离，不让Decode转成Decode上。OK，所所以所以你的意思是说，如果是说在资源充足的情况下，然后用户想要一个比较比较流畅，而不是就是比较顺畅，比如说可能不会不会存在这种呃蹦Token的这种情况的话，要采用PD分离是吧？对对对，然后如果是用户使用的是一个离线处理文档的话，那可能嗯可能出直接充分利用好所有机器直接混布也是可能，这个要具体测试一下，我觉得这个要还是要看具体情况具体测试，嗯不一定是一一定是最优，对。OK，OK，所以我我除了除了就是比如说这个比较底层的，你们自己会做一些上层的东西吗？"
+    },
+    {
+      "id": "P029",
+      "segmentIndex": 6,
+      "startChar": 9358,
+      "endChar": 9727,
+      "segmentStartChar": 1166,
+      "segmentEndChar": 1535,
+      "sourceRange": {
+        "startSeconds": 1499,
+        "endSeconds": 1798.8,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "比如说做一些Agent的开发呀，做一些Harness层的东西吗？嗯，Agent开发我们也有做，就是比如我们有做过一个，嗯，因为我们是自研芯片嘛，这自研芯片我们写算子其实是一个稍微比较困难的任务，就我们自己要写一个自己在自己的一套编译环境里面去写算子，然后我们就做了一个那个可以嗯就是自动化去，嗯也不能说自动化，就是让AI去去嗯可以参考我们之前的算子库，然后去嗯写一些相对于嗯简单一点的算子，或者是简单一点扩展能力或者是优化之类的，我们做了一个算子优化的这样Agent。怎么做的嘞？嗯，这方面主要是嗯一方面第一点肯定是需要我们的算子同事的一些过往的优化经验和知识在里面，然后然后第二点还要去就准备好，就是他要能够看他整个嗯就算子库里面的一些嗯算子库里面就嗯我们是直接把它整把整个我们的算子库都能让他看，然后去让他直接在算子库里面进行优化的。"
+    },
+    {
+      "id": "P030",
+      "segmentIndex": 7,
+      "startChar": 9728,
+      "endChar": 10081,
+      "segmentStartChar": 0,
+      "segmentEndChar": 353,
+      "sourceRange": {
+        "startSeconds": 1798.8,
+        "endSeconds": 2098.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后这是首先是它，这是一些前置知识。然后第二点是我们要给 Agent 一个能够去能够去有反馈，可以能反馈的一个迭代的平台。然后我们会给它一个容器，给它一个开发开发容器，然后我们在里面，然后我们也有些单元，就是算子上面的直接单元测试，专门测试算子的。然后可以让 Agent 直接去根据根据我们的每次单元测试的算子，然后分析它的给出些 profile 信息，然后再去让 Agent 去根据这些 profile 信息再去迭代的进行优化。大致是就是这方面。嗯，我有两个问题啊。第一个是说，听上去你刚刚说的那些东西，其实比如说我本地一个 Codex 啊，或者是我本地，对，本本地的这些 personal 的 Agent 呢，其实只要你有，比如说 skill 啊，或者是你给他一个很明确的 goal，他就能做了，对吧？"
+    },
+    {
+      "id": "P031",
+      "segmentIndex": 7,
+      "startChar": 10081,
+      "endChar": 10369,
+      "segmentStartChar": 353,
+      "segmentEndChar": 641,
+      "sourceRange": {
+        "startSeconds": 1798.8,
+        "endSeconds": 2098.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "对对，其实我们就是在我们 Agent Codex 里面，然后去给他加了一个 skill，然后把这些能力就是包装成一个 skill 的，对。其实没有做成一个没有做成一个就整个 Agent。嗯，如果现在如果，对对，如果现在现在让你做一个，就比如说，比如说因为这个东西还不能工程化嘛，对吧？你可能只是只是只是你你自己本地，或者是说大家工程师手里面，对吧？如果我现在要工程化，我批量的就说这以后的算子就是 Agent 完成，算子优化全部是 Agent 完成，它自己去 loop 掉，对吧？通过我们的就是这个一些标准，对吧？它自己就 loop 掉，对吧？如果这个的话，你要你要怎么做呢？"
+    },
+    {
+      "id": "P032",
+      "segmentIndex": 7,
+      "startChar": 10369,
+      "endChar": 10741,
+      "segmentStartChar": 641,
+      "segmentEndChar": 1013,
+      "sourceRange": {
+        "startSeconds": 1798.8,
+        "endSeconds": 2098.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "就是我我们现在就是比如说我们现在就有个目标，公司就有个目标，哎我们算子这件事情算子工程师消灭掉了，算子这件事情我就直接 Agent 的全部全部干掉了，我要把这工程化做起来，比如说我就搞一个对，类似于就非常标准化的一个，怎么做呢？你可以想想，比如说，对你你可以想想，对，比如说现在就是说可能少量的人去做一些探索性的事情，对吧？就是算子一些新的一些这种优化的方法，做一些探索的事情。但是一些比如说很固定流程的事情，这些东西我们全部把它做成这个，让 Agent 去干了，然后人人其实人就不用插手了。对，如果这样，就是我们要达到这种状态的话，我就举个例子啊，比如说我现在有 10 个工程师做这个算子优化，那其实我后面只要保留两个人，哎，两个人你就专门的做一些这种研究，对吧？那其他的就 Agent 就 Agent 帮我去做了，对吧？帮我们去跑了，对吧？"
+    },
+    {
+      "id": "P033",
+      "segmentIndex": 7,
+      "startChar": 10741,
+      "endChar": 11129,
+      "segmentStartChar": 1013,
+      "segmentEndChar": 1401,
+      "sourceRange": {
+        "startSeconds": 1798.8,
+        "endSeconds": 2098.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "那如果我举个例子啊，现在让你干这件事情了，那你怎么去把它工程化掉？嗯，因为我我这边没有那个那个 Agent 真整整个 Agent 落地的经验，所以我就就就就畅所畅想吧，我就可能不一定，嗯，就不一定能落地，就是我我想一想，然后假，假如我们要，就是相当于完全替代一个算子工程师的工作的话，嗯。那么我不太了解现在 Agent 是都大多数是怎么怎么做的，就是如果是从从一个朴素的想法的话，那么一个算子工程师，那么他首先是还是那样，刚才说的，有时首先要有前置知识，然后他会需要一个反馈，然后他然后再根据。假设这些都有了，假设这些假设这些都有了，然后但是呢这些东西可能是需要你自己去搭一个 Knowledge base。嗯。需要去搭一个 Knowledge base，那么我们就从这个算子上面的一个 Knowledge base 嘛，去想一下它需要哪些 Knowledge 嘛，那么它嗯。"
+    },
+    {
+      "id": "P034",
+      "segmentIndex": 7,
+      "startChar": 11129,
+      "endChar": 11280,
+      "segmentStartChar": 1401,
+      "segmentEndChar": 1552,
+      "sourceRange": {
+        "startSeconds": 1798.8,
+        "endSeconds": 2098.6,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "我我我的意思是说假设这些东西我们都有了，我我现在就是，对我现在问你的不是一个专业领域的，不是说啊一个算子工程师需要哪些 Knowledge base，不是一个专业领域的，我现在问你的是一个工程问题。对，我现在就要把这个东西搭起来，工程上我要怎么做？你可以畅所欲言，没关系，你你不用怕怕那个，你觉得可能。"
+    },
+    {
+      "id": "P035",
+      "segmentIndex": 8,
+      "startChar": 11281,
+      "endChar": 11677,
+      "segmentStartChar": 0,
+      "segmentEndChar": 396,
+      "sourceRange": {
+        "startSeconds": 2098.6,
+        "endSeconds": 2398.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "啊，这个不是成熟的想法，或者没关系，我们只是在探讨。嗯。嗯。 Knowledge base，那么一个 Knowledge base，我觉得最简单的就是它直接就做成一个 GitHub repository，它做成一个仓库嘛。啊，你你拿你拿你拿这个这个这个 GitHub，你拿这个 repo 做做你的，类似于做你的做你的 rag 是吗？做你的做你的数据库。啊，嗯，做检索。如果如果要做成如果做要做成一个数据库的话，嗯，其实我还是更倾向于用文件文件这种形式，就是一个仓库，一个文件形式。因为因为我们如果做成数据库的话，我们要去后面，因为知识它肯定是要变化的嘛，它如果是我们再再做成一个普通的文件文件仓库的话，更方便于就是人上面去给它，嗯，可能再添加或者修改或删除这些东西。那如果做成数据库的话，我们可能要去，嗯，每次修改之后我们要去把整个数据库进行重新洗一遍，可能会，嗯，在更新上面会比较麻烦一些。"
+    },
+    {
+      "id": "P036",
+      "segmentIndex": 8,
+      "startChar": 11677,
+      "endChar": 12039,
+      "segmentStartChar": 396,
+      "segmentEndChar": 758,
+      "sourceRange": {
+        "startSeconds": 2098.6,
+        "endSeconds": 2398.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "嗯，好，假设我们现在就是把它存到了 GitHub 里面，嗯。嗯，哦，嗯。那然后就是我们要让这个嗯 Agent 它能够嗯它它能够方便去读这个嗯读这个读这个知识库吗？嗯，我你先你先你先不用想这些细节，你先框架上给我拉，就是拉出我怎么做，对，先不用想这些细节，对。哦，然后嗯，然后再后 Agent 还需要去去实际的编写和嗯，就是他要去编写代码，他总要去编写代码，然后再去去编译去运行嘛，然后他需要一个环境，他需要一个嗯，他需要一个开发的这样一个环境，因为算子公式他也需要一个环境的嘛。我们需要给他搭建一个嗯可能是容器环境或者是个沙盒环境，然后他里面是有一些开发工具的，去给他去，他可以去调用一些 profile 工具，可以去调用一些测试工具，可以调用一些那个写代码的工具，然后去嗯让他去在里面进行一个工作，他需要一个这样一套环境。"
+    },
+    {
+      "id": "P037",
+      "segmentIndex": 8,
+      "startChar": 12039,
+      "endChar": 12405,
+      "segmentStartChar": 758,
+      "segmentEndChar": 1124,
+      "sourceRange": {
+        "startSeconds": 2098.6,
+        "endSeconds": 2398.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "嗯，然后嗯，然后就是还需要嗯他给他要嗯之前说的那个给他设定一个目标去嗯，然后去根据之前他之前测试或者是测试之前 profile 的一些反馈，然后去嗯进行一个迭代，这里应该就看看模型能力了吧。然后再呃，然后最后最后再根据一些他的嗯他的 benchmark 结果测试结果和一些 profile 的情况，然后进行一个嗯进行一个结果交付，对。嗯，好的，我们聊点你擅长的吧，哈哈哈。对，比如说啊，嗯，好，比如说我们怎么去让嗯同样的显存去放下更多的 token。嗯，同样显存放下更多的 token，我们就是想要去让这个显嗯显存更利用化，然后那么嗯首先我们这个总整个显存它是分成几部分的嘛，它第一部分它是模型权重，然后第二部分是嗯激活值，然后还有是它大还剩下的大大头就是它的 cache，那么我们就尽量让这个 cache 变多或者是更充分的利用。"
+    },
+    {
+      "id": "P038",
+      "segmentIndex": 8,
+      "startChar": 12405,
+      "endChar": 12716,
+      "segmentStartChar": 1124,
+      "segmentEndChar": 1435,
+      "sourceRange": {
+        "startSeconds": 2098.6,
+        "endSeconds": 2398.4,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "那么第一个方法就是之前提到的 AWQ 或者是其他的 GPTQ 之类的量化方法，把那个权重部分给压缩，然后可以省下一部分显存。然后第二部分我们要想要更充分的利用这个 cache，那么可以去采用一些把 cache 给进行一个量化，比如我们采用一个嗯我们传统的是 BF16 的精度进行一个 cache，我们可以用 FP8 或是 FP4 之类的低精度进行一个 cache。对，或者是如果还想要嗯更长的承载更长的上下文，我们可以嗯可以尝试一些 Q CPU 嗯的上面的卸载，可以开始卸载，卸载到 CPU 上，或者卸载到可能更远端的情况，把一些旧的还用不到的暂时没有嗯没有唤起的一些请求的 cache 给进行卸载。嗯，再再进一步我们还。"
+    },
+    {
+      "id": "P039",
+      "segmentIndex": 9,
+      "startChar": 12717,
+      "endChar": 13060,
+      "segmentStartChar": 0,
+      "segmentEndChar": 343,
+      "sourceRange": {
+        "startSeconds": 2398.4,
+        "endSeconds": 2698.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "可以扩大我们的并行化，就我们需要加机器了，去添加更多的计算资源，然后把这个池子也可以扩大。嗯嗯，对，大致就这些。OK，那呃我们就拿普通的这个这个 attention 来说的话，呃，为什么历，比如说历史的 token 越来越多，那为什么显存会变大？现在如果让我估算一条这个请求大概要占多少 KV 的显存的话，大概我需要提供哪些参数去去估算出来？嗯，因为我们一条，嗯，首先它请求是首先它 KV cache 为什么会变大，是因为它我们每一次需要嗯一一个个字要吐出来，我们每产生一个字，它就每产生一个 token，那么它就是有有一个对应的 token 的 KV cache。所以它嗯我们当这个我们输出的字越来越多的时候，我们这 KV cache 的也就会所需要 KV cache 也就越来越多。"
+    },
+    {
+      "id": "P040",
+      "segmentIndex": 9,
+      "startChar": 13060,
+      "endChar": 13407,
+      "segmentStartChar": 343,
+      "segmentEndChar": 690,
+      "sourceRange": {
+        "startSeconds": 2398.4,
+        "endSeconds": 2698.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "然后嗯嗯我们要估算一个一个一个 token 的，我们假如我们要估算一条请求的那个能不能承载，能不能放下它所需要占的缓存容量的话，我们啊首先我们看这个模型它的嗯这个 attention 的这个维度，它我们要看这个它的它的 key head head 数，还有那个 key 的那个 dim 数，然后去看它的嗯 key key 的维度，还有那个 value 的维度，我们还要去看它的嗯这个 attention 的结构，它是一个 M L A 的，还是一个嗯 G Q A 的，或者 M M Q A 的。如果它是 G Q A M Q A 的话，我们还可以它它它的那个嗯一个 query 会对应嗯就是一个 key 它会对应多个 query，那么这个时候我们 KV cache 是相对于这说是会是就节省了一些。"
+    },
+    {
+      "id": "P041",
+      "segmentIndex": 9,
+      "startChar": 13407,
+      "endChar": 13807,
+      "segmentStartChar": 690,
+      "segmentEndChar": 1090,
+      "sourceRange": {
+        "startSeconds": 2398.4,
+        "endSeconds": 2698.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "嗯，所以我们需要看这个 attention，尤其是要尤其要看 attention 里面的参数的配置，它的 head dim，它的 head head head number number of head，然后还要看它的结构，然后还然后再我们再看模型里面一共多少层，然后嗯之前的 KV KV 是两份，2×2，然后嗯我们乘一个 head dim，然后再乘一个 head 数。然后然后再乘一个我们总的一个层数，然后再根据我们的嗯那个存储的数据精度，就 BF16 我们要去乘以 2，就它两个字节，如果 FP8 我们就乘一个嗯这个我们要看它的那个他们的量化的那个 skill 的大小，skill 的那个 group size，然后大我们假设我们就乘一个 1，然后嗯就可以乘 1，然后我们就这个就是一一个 token 占的那个 KV cache 空间，然后我们再看我们整条请求多少个 token，我们就需要乘乘多"
+    },
+    {
+      "id": "P042",
+      "segmentIndex": 9,
+      "startChar": 13807,
+      "endChar": 14207,
+      "segmentStartChar": 1090,
+      "segmentEndChar": 1490,
+      "sourceRange": {
+        "startSeconds": 2398.4,
+        "endSeconds": 2698.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "少 token 的 number。好的，嗯，好，比如说你呃你在调的时候出现了一次乱码，你怎么查这个原因呢？嗯，乱码的话一般来说是上面就是模型的精度问题，然后精度问题的话，嗯，首先乱码是一个相对比较嗯明显的特征，因为嗯乱码的话就从经验上面来看，一般来说都是因为模型里面出了出现了 NAN 或者是 Not a Number 或者是 INF，然后这种情况下的话我们会去嗯逐层的去看这个激活值从哪一层或者是哪一个算子之后去产生了一些嗯异常值，然后我们去这里面我们需要逐层的去嗯导出这个 Tensor 或者是打印 Tensor 啊去检查这个 Tensor 里面的嗯有没有出现异常值，就是一个就就逐层定位，去一层一层去看，然后当然我们首先要去看它是从，就它输出是从哪一个 token 开始的，然后在那一次的那一个 step forward 的迭代的时候我们去进行一个导出 Tensor 或者打印，因为不然的话我们"
+    },
+    {
+      "id": "P043",
+      "segmentIndex": 9,
+      "startChar": 14207,
+      "endChar": 14502,
+      "segmentStartChar": 1490,
+      "segmentEndChar": 1785,
+      "sourceRange": {
+        "startSeconds": 2398.4,
+        "endSeconds": 2698.2,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "会导出大量的 Tensor，可能放放放都放不下，对。对，主要是先从 step，先从那个 token 的 step 开始定位，然后再逐个定位到层，然后再从层然后定位到算子。嗯，好的，好嘞，我我这边差不多这么多问题了，对你看看你这边有没有什么问题要问我的。嗯嗯，好的，呃，之前好像已经问过一些问题，就是我们测试上相关的工作，嗯。嗯嗯，对，其实我们除了这个相关的工作以外，其实我们是需要去呃会需要去去比如说开，就是我刚刚说的，可能会需要去开发一些这种 agent 的去把，对，去把我们的工作其实做的，呃，我我们倒不是为了是说把团队去去去去就是去砍掉啊，我们其实是为了让就是让工作效率更高，对，让。"
+    },
+    {
+      "id": "P044",
+      "segmentIndex": 10,
+      "startChar": 14503,
+      "endChar": 14893,
+      "segmentStartChar": 0,
+      "segmentEndChar": 390,
+      "sourceRange": {
+        "startSeconds": 2698.2,
+        "endSeconds": 2904.277375,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "对，可能让就是同样的人可能能做做更多的有意义的事情。嗯嗯嗯，明白。然后刚才也就是您一直在提到就是Agent这种，只做一做一整个Agent。那么我我我我想问一点，就是嗯，我觉得为什么就是一定要做一整个Agent，而不是只是一个Skill？就是什么样需求是真的必须要做一整个Agent？呃，其实其实我其实对，其实我更想知道的是说，首先啊，你一个大的Skill对于Token来说，对于Token的消耗来说，肯定是就是你你单个Agent再加上一个大很大的Skill，且不说模型的Follow程度好不好，呃，在Token消耗上面也是比较比较厉害的，对不对？那我们其实从从比较省Token的角度来说，我们也不推荐说啊一个Agent，然后一个非常大的一个Skill，对不对？我们还是希望比如说能能有一些固定的，我举个例子，一些Pipeline，一些Work Flow，我们就可以插一下，对不对？"
+    },
+    {
+      "id": "P045",
+      "segmentIndex": 10,
+      "startChar": 14893,
+      "endChar": 15268,
+      "segmentStartChar": 390,
+      "segmentEndChar": 765,
+      "sourceRange": {
+        "startSeconds": 2698.2,
+        "endSeconds": 2904.277375,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "嗯，这是这是这是从这个Token消耗的这个角度来看，对不对？第二个是说我们也不是说所有的东西都是在比如说我自己本地的Personal Agent里面，我们肯定是希望把它比如说搬到云端或者怎么样，那让它自己去跑，对吧？比如说定时跑，定时跑，或者是说有工程中工程去触发，或者怎么样都是OK的，我们肯定不希望是说还需要人在本地去，我我我自己去去，对对吧？我肯定是希望非常工程化的，对吧？就是完全自动化的，就不需要人来触发。对，因为你很多事情你做到最后你肯定要工程化、自动化，这才能提效嘛，对吧？不可能是说哦，我今天来了个事情，我本地触发一下，哦，已经跑好，我今天工作完了，已经跑完了，我今天工作完了，不是，那肯定很低效，对不对？明白明白。嗯。哦，所以我们需要一个更加就是专用化、垂直化的一个Agent。然后它是一个云端的，对，然后它是一个云端的，明白明白。"
+    },
+    {
+      "id": "P046",
+      "segmentIndex": 10,
+      "startChar": 15268,
+      "endChar": 15624,
+      "segmentStartChar": 765,
+      "segmentEndChar": 1121,
+      "sourceRange": {
+        "startSeconds": 2698.2,
+        "endSeconds": 2904.277375,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "它是一个，对，应该说它是一个云端的，然后它比较是一个相对来说稳定的，相对就是云端的，相对来说稳定的，因为比较省省省Token一些，就该用代码的地方我就用代码，对吧？该用Agent能力的地方我就用用Agent能力，对吧？它不一定非得是Agent，它有可能某一些地方它都是代码，对不对？某一些地方都是一些脚本，就是它的Skill可能只是只调一下这个脚本，对吧？或者怎么怎么样，对吧？就这样这样也比较省Token嘛，不是所有地方我都要都需要，比如说我有些很固定的一些东西，我不可能每次都用AI去帮我搞，对吧？这样也也也很也不省钱，对吧？对对。而且有一些东西其实我很稳定的东西，我完全没有没有必要这样子，对吧？还引入了一些引引入一些变化，对吧？嗯。是。而且你从工程上的角度来看，你将来肯定是你希望直接托直接托管嘛，对吧？"
+    },
+    {
+      "id": "P047",
+      "segmentIndex": 10,
+      "startChar": 15624,
+      "endChar": 15819,
+      "segmentStartChar": 1121,
+      "segmentEndChar": 1316,
+      "sourceRange": {
+        "startSeconds": 2698.2,
+        "endSeconds": 2904.277375,
+        "precision": "whole-audio-segment-only"
+      },
+      "text": "你可能人最后Review一下结果，而不需要是说啊我人还要触发，难难道我一天的工作我坐在这边，然后我让Agent跑一下，跑完了之后，哦，Agent跑完了，然后我的工作也做完了，对吧？嗯。啊，明白。嗯。嗯，懂了，可以，啊，谢谢谢谢。哎呀，你你看还有没有其他的问题？哈。嗯，好好，那没没有问题了，嗯。嗯，好，那今天谢谢你哈，那今天就先这样，好，周末愉快。嗯，好，谢谢，好，再见，嗯。好，拜拜。嗯。"
+    }
+  ],
+  "validation": {
+    "responseCount": 10,
+    "paragraphCount": 47,
+    "sourceSampleCoverageComplete": true,
+    "eachResponseTextRoundtrip": true,
+    "eachGlobalCharacterRangeVerified": true,
+    "emptyResponseSegments": [],
+    "externalCalls": 0
+  }
+}
