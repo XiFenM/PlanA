@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="lesson-pages" content="v1" data-id="nv-cloud-self-loop-agent" data-key="400167bff29c" data-rev="4" data-updated="2026-12-06">
+<meta name="lesson-pages" content="v1" data-id="nv-cloud-self-loop-agent" data-key="400167bff29c" data-rev="7" data-updated="2026-12-07">
 <title>从零理解 AI Agent 到企业云端自循环工程 · NVIDIA SDET 二面准备 · 专题一</title>
 <script id="lp-boot">
 document.documentElement.classList.add("js");
@@ -1046,8 +1046,18 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
       <div class="lp-meta">
         <p>主线资料：NVIDIA-SDET二面准备手册 专题一 §1.1–§1.5</p>
         <p data-lp-auto="minutes"></p>
-        <p data-lp-auto="date">更新于 2026-12-06</p>
+        <p data-lp-auto="date">更新于 2026-12-07</p>
       </div>
+      <nav class="lp-pager" id="lp-pager" aria-label="本课分页">
+  <p class="lp-pager-row"><span>第 1 页，共 2 页</span><a rel="next" href="nv-cloud-self-loop-agent-part2.html">第 2 页 ›</a></p>
+  <details class="lp-pager-list">
+    <summary>分页目录：各页讲了什么</summary>
+    <ol>
+      <li aria-current="page"><a href="#top">第 1 页</a><ol><li><a href="#node-1" data-stages="st-loop"><b>1</b><span>LLM 本身不是 Agent：无状态函数、Tool Calling 与最小循环</span></a></li><li><a href="#node-2" data-stages="st-ctx"><b>2</b><span>把高频生态名词一次拆清：Context、Memory、RAG、MCP 与 Skill</span></a></li><li><a href="#node-3" data-stages="st-orch"><b>3</b><span>编排取舍：Workflow、Agent 与 Multi-Agent</span></a></li><li><a href="#node-4" data-stages="st-cloud"><b>4</b><span>把 19 行循环搬上云：两层循环与前四大工程模块</span></a></li></ol></li>
+      <li><a href="nv-cloud-self-loop-agent-part2.html">第 2 页</a><ol><li><a href="nv-cloud-self-loop-agent-part2.html#node-5" data-stages="st-oracle"><b>5</b><span>SDET 核心主场：硬验证器、防作弊、Flaky 治理与熔断护栏</span></a></li><li><a href="nv-cloud-self-loop-agent-part2.html#node-6" data-stages="st-eval"><b>6</b><span>可观测性、外循环评测与 NVIDIA SWQA 双蓝图</span></a></li><li><a href="nv-cloud-self-loop-agent-part2.html#synthesis"><b></b><span>导师串讲：沿着一条 CI 失败，把六站串成一张完整地图</span></a></li><li><a href="nv-cloud-self-loop-agent-part2.html#acceptance"><b></b><span>综合验收</span></a></li></ol></li>
+    </ol>
+  </details>
+</nav>
       <p class="lp-updated" data-lp-auto="updated"></p>
     </div>
   </div>
@@ -1548,8 +1558,33 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
     <p>把本地 Agent 搬上企业云端，我先拆成<strong>两层循环</strong>：单任务分钟级的内循环（改代码、进沙箱验证、读报错修正），以及跨任务周/月级的外循环（沉淀失败轨迹进评测集再迭代新版 Agent）。在进入验证器之前，前四个工程模块先保住“不打爆、不白跑、不越权”：入口做报错签名去重与队列限流，编排用确定性状态机加 Checkpoint 断点续跑，工具层走 MCP 与限长结构化返回，执行放在用完即毁的 MicroVM 或一次性 K8s <code>Job</code> Pod 里——无 root、权重只读、凭据不进容器环境变量、VPC 出网白名单挡住 Prompt Injection 后的数据外泄。</p>
   </blockquote>
   <p class="lp-lead"><b>结论</b>云端 Agent 的工程护城河不只在“调用了多强的模型”，更在外围基础设施：<span class="lp-pen">入口去重防打爆、断点续跑防白跑、一次性最小权限沙箱防破坏与泄露</span>。</p>
+<div class="lp-addendum" id="add-4-1" data-rev="6">
+  <h3>补充（追问：报错签名是什么、怎么做归一化与聚类去重？）</h3>
+  <details>
+    <summary>展开查看：3 步生成指纹 + 两级聚类（建议做完检查 2 后展开）</summary>
+    <p><strong>报错签名（Error Signature / Fingerprint）</strong>不是整份日志，而是把几千行日志压成的一条<strong>稳定“指纹”字符串及其哈希值</strong>（思路类似 Sentry 的 Issue 分组指纹），用来稳定归类“这是哪一类错”。</p>
+    <p>工程上把 200 个失败 Job 归成 1 类，通常分<strong>三步生成指纹 + 两级聚类</strong>：</p>
+    <ol>
+      <li><strong>提取核心失败行</strong>：跳过 50 MB 常规 INFO 日志，只抽失败阶段名（如 <code>setup</code> / <code>pytest</code>）、退出码、K8s Pod <code>reason</code>（如 <code>ImagePullBackOff</code>），或 traceback 的最后几帧（<code>相对路径:函数名</code> + <code>异常类型: 报错行</code>，刻意去掉易随提交漂移的行号）。</li>
+      <li><strong>正则掩码替换动态字段</strong>：把每次运行都会变的字段替换成占位符——时间戳 → <code>&lt;TS&gt;</code>、Pod 名 / 容器 ID / IP / UUID → <code>&lt;ID&gt;</code>、内存地址 → <code>&lt;ADDR&gt;</code>、耗时与随机目录 → <code>&lt;DUR&gt;</code> / <code>&lt;TMP&gt;</code>。</li>
+      <li><strong>拼接并哈希</strong>：把阶段名、退出码和掩码后的模板拼在一起算哈希，得到短指纹。随后做<strong>两级聚类</strong>：第一级<strong>精确哈希匹配</strong>（同一时间窗口如 30 分钟内、哈希完全相同的 Job 合并为 1 条工单，记录 <code>count = 200</code>、关联 <code>job_ids</code> 列表与代表样本，只入队 1 个任务）；第二级对<strong>精确哈希未命中、但归一化后的文本模板略有差异</strong>的变体，可选用日志模板挖掘（如 <code>Drain</code> 算法）、编辑距离或 <code>SimHash</code>（局部敏感哈希）做相似度聚合。</li>
+    </ol>
+    <pre class="lp-code" data-lang="python" data-title="error_signature_demo.py"><code><span class="hljs-keyword">import</span> hashlib, re
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">make_error_signature</span>(<span class="hljs-params">stage: <span class="hljs-built_in">str</span>, exit_code: <span class="hljs-built_in">int</span>, raw_line: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">tuple</span>[<span class="hljs-built_in">str</span>, <span class="hljs-built_in">str</span>]:
+    s = re.sub(<span class="hljs-string">r&quot;\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?Z?&quot;</span>, <span class="hljs-string">&quot;&lt;TS&gt;&quot;</span>, raw_line)
+    s = re.sub(<span class="hljs-string">r&quot;pod/[a-z0-9-]+&quot;</span>, <span class="hljs-string">&quot;pod/&lt;ID&gt;&quot;</span>, s)
+    s = re.sub(<span class="hljs-string">r&quot;0x[0-9a-fA-F]+&quot;</span>, <span class="hljs-string">&quot;&lt;ADDR&gt;&quot;</span>, s)
+    s = re.sub(<span class="hljs-string">r&quot;\b\d+(\.\d+)?s\b&quot;</span>, <span class="hljs-string">&quot;&lt;DUR&gt;&quot;</span>, s)
+    tpl = <span class="hljs-string">f&quot;<span class="hljs-subst">{stage}</span>|exit=<span class="hljs-subst">{exit_code}</span>|<span class="hljs-subst">{s.strip()}</span>&quot;</span>
+    <span class="hljs-keyword">return</span> tpl, hashlib.sha256(tpl.encode()).hexdigest()[:<span class="hljs-number">12</span>]</code></pre>
+    <p class="lp-code-src">Python 3.12.3 实跑核对（输入两条不同时间、不同 Pod、不同耗时与内存地址的 <code>ImagePullBackOff</code> 日志）</p>
+    <pre class="lp-output">('setup|exit=1|&lt;TS&gt; pod/&lt;ID&gt; failed after &lt;DUR&gt; at &lt;ADDR&gt;: ImagePullBackOff registry 503', 'b05f69215235')</pre>
+    <p>两条原始日志字面完全不同，归一化后算出同一个 12 位指纹 <code>b05f69215235</code>。防误合并的常见做法是：避免只按泛化异常名（如所有 <code>RuntimeError</code>）粗归类，同时附带时间窗口或 <code>commit</code> 约束；代表样本修好后，按 <code>job_ids</code> 对同组其余 Job 抽样或全量复跑确认。</p>
+  </details>
+</div>
 </section>
-<section class="lp-check" id="q-2" data-state="open" data-rev="4">
+<section class="lp-check" id="q-2" data-state="closed" data-rev="5">
   <h3>检查 2<span class="lp-kind">诊断与架构设计</span></h3>
   <p class="lp-ask">团队把本地 CI 排障 Agent 搬上云端后，第一周出了两起事故，请结合节点 3 和节点 4 的机制回答：</p>
   <ol type="a" class="lp-ask">
@@ -1557,6 +1592,16 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
     <li><strong>事故 2（提示词注入与凭据平衡）</strong>：某个外部 PR 的测试日志里藏了一句恶意文本，诱导 Agent 用 <code>curl</code> 把 GitLab Token 发到外部域名。<br>请回答：① 为什么不能只靠“在 System Prompt 里加一句‘严禁泄露 Token’”来防？② 如果业务要求这个 Agent <strong>既要能合法给内部 GitLab 提 Draft PR，又要防止它把凭据偷传到外部</strong>，你会怎么设计凭据与出网权限？</li>
   </ol>
   <p class="lp-how">用自己的话分点回答即可；(b)② 请给出不依赖模型自觉的具体工程做法。</p>
+<details class="lp-answer" data-rev="5">
+  <summary>参考要点</summary>
+  <ul>
+    <li><strong>(a)① 缺失机制与换机恢复</strong>：缺两层——接入层缺<strong>报错签名归一化、聚类去重 + 任务队列与并发限流</strong>（即使 180 个是真正不同的失败，也要靠队列限流保护 API 与 GPU 池）；编排层缺<strong>持久化执行（Durable Execution）</strong>。换机重启时，轻量状态快照（步骤指针、<code>messages</code>、元数据、对象存储日志链接）从外部数据库 Checkpoint 恢复，已算完的 LLM 回复不再重算（外部写操作配幂等键防重）；本地代码工作区靠持久化卷 / 节点缓存，或在 Checkpoint 里存 <code>commit SHA</code> + 未提交补丁 <code>diff</code>，在新沙箱里重新检出并应用 <code>diff</code>。</li>
+    <li><strong>(a)② “镜像拉取失败”的分流原则</strong>：按“确定性外骨架 + 局部 Agent”，<code>ImagePullBackOff</code> / 镜像仓库 503 属于<strong>已知基础设施错误</strong>，应在入口规则（<code>is_known_infra_error</code>）里由普通代码直接拦截——做退避重试或发 Infra 告警，<strong>根本不克隆仓库、也不拉起 LLM Agent</strong>。只有规则判不出的未知报错或代码/测试回归，才把去重后的 1 条代表任务送进局部 Agent。</li>
+    <li><strong>(a)③ 未剥离 Pod 名与时间戳的后果</strong>：每个 Job 的 Pod 名和时间戳几乎互不相同，直接哈希会算出 180 个不同签名，去重彻底失效，系统照样并发拉起 180 个 Agent 打爆 API 限额与 GPU 池。</li>
+    <li><strong>(b)① 为什么不能靠 System Prompt 禁令防泄露</strong>：两层原因——一是<strong>结构原因</strong>，在 <code>messages</code> 里系统指令（控制面）与外部日志/PR 注释（数据面）共用同一条 Token 流，模型底层无法硬隔离谁是合法指令源；二是<strong>采样原因</strong>，模型输出是概率生成，遵循度不是 100%，总存在被绕过的风险。</li>
+    <li><strong>(b)② 兼顾“能提内部 Draft PR”与“防 Token 外泄”</strong>：只加出网白名单不够——若高权限 GitLab Token 仍留在容器环境变量里，恶意注入可诱使 Agent 顺着白名单把 Token 贴进内部公开 Issue/MR 评论，或直接强推主干。硬防线要<strong>凭据层 + 网络层双保险</strong>：① <strong>凭据不进沙箱环境变量</strong>，密钥放在沙箱外的<strong>受控代理网关（Proxy Gateway）</strong>或外骨架代码里，沙箱内只产出补丁 <code>diff</code> 或结构化建 PR 请求，由网关校验“仅限目标仓、仅推隔离分支、仅建 Draft PR、禁推主干”后代签转发（若确需进沙箱，只发几分钟过期的单仓最小作用域短期 Token）；② 叠加 <strong>VPC 出网白名单</strong>，默认拒绝公网出站，仅放行受控网关与内部镜像源。</li>
+  </ul>
+</details>
 </section>
 <style data-lp-style>
 .ag-cloud { display: block; width: 100%; max-width: 680px; height: auto; margin: 4px auto 0; color: var(--ink); font-family: var(--font-sans); }
@@ -1570,6 +1615,10 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 .ag-line-s { fill: none; stroke: var(--s2); stroke-width: 1.6; }
 .ag-head-s { fill: var(--s2); }
 </style>
+<section class="lp-narrative" id="next-part" data-rev="7">
+  <h2>接第 2 页</h2>
+  <p>这一课在<a rel="next" href="nv-cloud-self-loop-agent-part2.html#node-5">第 2 页</a>接着讲，从节点 5「SDET 核心主场：硬验证器、防作弊、Flaky 治理与熔断护栏」开始。</p>
+</section>
 <!-- lp:append -->
     <section class="lp-glossary" id="glossary" aria-labelledby="glossary-title">
       <h2 id="glossary-title">符号与名词</h2>
@@ -1588,7 +1637,7 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
   <div id="g-workflow" data-rev="4"><dt>Workflow vs Agent</dt><dd>前者由确定性代码/状态机掌握控制流（LLM 当子函数），后者由 LLM 在循环里自主决定下一步工具调用与何时结束。</dd></div>
   <div id="g-structured" data-rev="4"><dt>Structured Outputs</dt><dd>结构化输出；约束模型按指定 JSON Schema / 枚举格式返回结果，便于下游确定性代码直接分支。</dd></div>
   <div id="g-durable" data-rev="4"><dt>Durable Execution</dt><dd>持久化执行；将状态机每步输出与 <var class="lp-s1">messages</var> 存成 Checkpoint，崩溃或抢占重启后从最近已完成步骤恢复。</dd></div>
-  <div id="g-sandbox" data-rev="4"><dt>Ephemeral Sandbox</dt><dd>一次性隔离沙箱（CPU 常用 MicroVM / gVisor，GPU 常用 K8s Ephemeral Job Pod + MIG / 独占卡），任务结束即销毁回收。</dd></div>
+  <div id="g-sandbox" data-rev="4"><dt>Ephemeral Sandbox</dt><dd>一次性隔离沙箱（CPU 常用 MicroVM / gVisor，GPU 常用一次性 K8s <code>Job</code> Pod + MIG / 独占卡），任务结束即销毁回收。</dd></div>
   <div id="g-prompt-inj" data-rev="4"><dt>Prompt Injection</dt><dd>提示词注入；外部不可信文本（日志、PR 注释等）混入 <var class="lp-s1">messages</var> 同流，诱导模型偏离原始系统指令。</dd></div>
 </dl>
     </section>
