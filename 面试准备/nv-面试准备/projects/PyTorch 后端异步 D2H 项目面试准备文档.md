@@ -174,22 +174,26 @@
 
 ## 1. 完整项目英文口述（SDET 视角，约 75–85 秒，183 词）
 
-> Even though `vLLM V1` supports async scheduling, I found that `.to("cpu", non_blocking=True)` on our self-developed PyTorch backend was still **effectively synchronous**. The old path ran CPU staging and unpacking, and our runtime forced `isAsync=false` whenever host memory wasn't pinned or a D2H transfer wasn't 512-byte aligned.
+> Even though `vLLM V1` supports async scheduling, I found that `.to("cpu", non_blocking=True)` on our PyTorch backend was still actually synchronous. The old path used CPU staging and unpacking. Also, our runtime forced synchronous mode whenever host memory wasn't pinned or a D2H copy wasn't 512-byte aligned.
 >
-> I implemented the true async D2H fast path in our PyTorch C++ backend: allocating 512-byte padded pinned host outputs while preserving logical shapes, enforcing strict eligibility checks with synchronous fallback, wiring in device-side compaction and layout kernels written by the operator team, and protecting both device and host buffer lifetimes with `recordStream` and host allocator events.
+> So I built a true async D2H fast path in our PyTorch C++ backend. It allocates 512-byte padded pinned host buffers while keeping the logical shape unchanged. It runs strict safety checks and falls back to a synchronous copy if anything doesn't match. I also connected the device layout kernels from the operator team, and protected device and host buffer lifetimes with `recordStream` and host allocator events.
 >
-> For verification, I ran a three-group same-build matrix—fallback, async, and an O2 policy baseline—plus 32-round lifetime stress tests with active pointer reuse and boundary microbenchmarks around 512-byte and 16K chunking thresholds. On Qwen3-32B (BF16, single-node TP4, async scheduling verified ON), 24 of 24 requests succeeded per concurrency: concurrency-8 median throughput rose roughly **3.0%** (`196.69` to `202.60 tok/s`), while concurrency-1 dropped **8.2%** (`26.71` to `24.53 tok/s`). I kept both results transparent and flagged text-parity and sustained-load checks as prerequisites before production rollout.
+> To verify it, I ran a three-way comparison on the same build: fallback, async, and our O2 baseline. I also ran 32-round memory lifetime stress tests with pointer reuse, plus boundary tests around 512-byte and 16K thresholds. On Qwen3-32B with TP4 and async scheduling confirmed on, all 24 requests passed at each concurrency. At concurrency 8, median throughput rose about **3.0%**, from 196.69 to 202.60 tokens per second. At concurrency 1, it dropped **8.2%**, from 26.71 to 24.53. I reported both numbers honestly and noted we still need output-text comparison and longer load tests before full rollout.
 
 ## 2. 三个高频英文深挖短答（40–50 秒/题）
 
 ### EN-Q1：How did you verify the copy was genuinely asynchronous?
-> A classic trap we actually hit: on a 16M-int32 backlog test, `event pending` returned `true` for **both** the sync fallback and the async path. So a single pending check isn't enough. Instead, I split `submit` versus `wait` timing: fallback spent 5.97 ms in `submit` and 0.085 ms in `wait`, whereas async returned in **0.053 ms** and shifted the 4.74 ms wait to the event side—combined with post-sync data checks and rank-0 traces confirming the wait moved off the worker main thread.
+> We actually hit a classic trap here. On a large backlog test, `event pending` returned `true` for **both** the sync fallback and the async path. So checking `event pending` alone isn't enough.
+>
+> Instead, I measured `submit` time and `wait` time separately. The fallback spent 5.97 ms in `submit` and 0.085 ms in `wait`. The async path returned from `submit` in **0.053 ms**, and moved the 4.74 ms wait to the event side. I also checked the copied data after syncing, and used rank-0 traces to confirm the wait moved off the worker main thread.
 
 ### EN-Q2：Why reject shared slices as the D2H destination?
-> Because the async DMA writes `padded_bytes` rounded up to a 512-byte multiple. If the destination is a view or slice of a larger shared buffer, writing padding past the logical tail would silently corrupt neighboring memory. So the fast path strictly requires a contiguous, non-view, uniquely owned pinned storage of exact aligned size—otherwise it safely falls back to the synchronous copy.
+> Because the async DMA writes a padded size rounded up to a 512-byte multiple. If the target buffer is a slice of a larger shared buffer, those extra padding bytes can silently overwrite nearby memory. So the fast path only accepts a contiguous, uniquely owned pinned buffer of the exact aligned size. Otherwise, it safely falls back to a synchronous copy.
 
 ### EN-Q3：How do you explain the negative `-8.2%` result at concurrency 1?
-> I don't hide negative results. With only 3 rounds per setting, I wouldn't lock onto one single cause without per-step traces, but the main candidates are fixed overhead from launching the device layout kernel and event tracking on tiny single-request payloads, plus small-sample variance. At concurrency 8, the batch queue stays busier so submit savings have more room to help. Before enabling it broadly, I'd investigate low-concurrency overhead and run output-parity plus sustained-load benchmarks.
+> I never hide negative results. Since we only ran 3 rounds per setting, I wouldn't jump to one root cause without per-step traces. The main suspects are fixed overhead from launching the layout kernel and tracking events on small single-request copies, plus small-sample noise.
+>
+> At concurrency 8, the queue stays busier, so saving host submit time has more room to help. Before enabling it widely, I'd profile the low-concurrency overhead and run output-text comparison plus longer load tests.
 
 ## 3. 项目专属英文高频表达速查
 

@@ -187,22 +187,28 @@
 
 ## 1. 完整项目英文口述（SDET 视角，约 70–80 秒，177 词）
 
-> I worked on adapting multimodal models—including **Qwen2.5-VL**, **Qwen3-VL**, and **ERNIE 4.5-VL**—on our self-developed TPU-like AI chip with `vLLM`.
+> I worked on adapting multimodal models—including **Qwen2.5-VL**, **Qwen3-VL**, and **ERNIE 4.5-VL**—on our AI chip with `vLLM`.
 >
-> A representative issue was an **OOM** on **Qwen2.5-VL-32B** during our very first video inference run, pointing to the vision encoder's `Conv3D` patch embedding. Checking the memory path, the host input arrived flattened as 2D `(N, K)`, and a `view` reshaped it to `(N, C, T, H, W)` without allocating. However, `Conv3D` internally materialized a **channels-last** `(N, T, H, W, C)` buffer. Because our hardware aligns the innermost dimension to a fixed granularity, padding the tiny 3-channel axis at every spatial position blew up both memory and DMA traffic—confirmed by moving the reorder before `Conv3D` and capturing memory snapshots.
+> A key issue was an **OOM** on **Qwen2.5-VL-32B** during our first video test, inside the vision encoder's `Conv3D` patch embedding. The host input arrived flattened as 2D, and a `view` reshaped it to 5D without allocating new memory. However, `Conv3D` internally created a **channels-last** copy. Because our hardware pads the last dimension to a fixed alignment size, padding the small 3-channel axis blew up both memory and DMA traffic. I confirmed this by moving the layout reorder before `Conv3D` and taking memory snapshots.
 >
-> Together with the operator team—who implemented the dedicated kernel—I kept inputs 2D `(N, K)`, pre-flattened weights at initialization with matching index order, and removed the channels-last allocation. On the **Qwen2.5-VL-32B 10-image set**, generated tokens matched the CPU `Conv3D` path **10 out of 10** (`temp=0`), average TTFT dropped from **minutes to under 5 seconds**, and `Conv3D` cycles fell from **~95% to 0.03%**.
+> I worked with the operator team, who wrote the dedicated kernel. I kept the input 2D, flattened the weights once at startup in the matching order, and removed the channels-last copy. On our **Qwen2.5-VL-32B 10-image test**, outputs matched the CPU `Conv3D` path **10 out of 10** at temperature zero. Average TTFT dropped from **minutes to under 5 seconds**, and `Conv3D` cycles fell from **about 95% to 0.03%**.
 
 ## 2. 三个高频英文深挖短答（40–50 秒/题）
 
 ### EN-Q1：What was the difference between your image and video validation?
-> I always keep those buckets strictly separate. For the original 32B video, it **OOM'd before the fix**, so there is no valid before-TTFT baseline—and I don't borrow the 3B single-video timing as a substitute. On accuracy, I verified the video shape `(14040, 3, 2, 14, 14)` at the single-op level against CPU BF16 `Conv3D` within tolerance (`rtol=0.1, atol=0.05`), and ran deterministic token-parity regression on **10 random images** on 32B (10/10 match). We did **not** run a video model-level accuracy regression, which I'd explicitly add using temporal/video benchmarks in a full CI gate.
+> I always keep image and video results strictly separate. Before the fix, 32B video ran out of memory, so there is no before-fix TTFT baseline. I don't use the 3B video timing as a substitute.
+>
+> For accuracy, I tested the real video input shape at the single-op level against CPU BF16 `Conv3D`, within `rtol 0.1` and `atol 0.05`. At the model level, I ran deterministic output checks on **10 random images** on 32B and got 10 out of 10 matches. We did **not** run a model-level video accuracy test, so in a full CI gate I would add video benchmarks explicitly.
 
 ### EN-Q2：Is `rtol=0.1, atol=0.05` strict enough for a single-op test?
-> Honestly, it's quite loose—good for catching major layout bugs, wrong indexing, or NaNs, but not enough for tight precision gating. To harden it, I'd compare against an **FP32 CPU reference** to separate input quantization from accumulation error, log full error distributions like p99 error and cosine similarity instead of just a boolean pass, fix random seeds, and test realistic normalized pixel inputs plus odd boundary sizes of `N`.
+> Honestly, it's quite loose. It can catch big layout bugs, wrong indexing, or NaNs, but it's not tight enough for strict accuracy gating.
+>
+> To make it stronger, I'd compare against an **FP32 CPU reference** to separate input quantization error from math error. I'd also log full error metrics like p99 error and cosine similarity instead of just pass or fail. Finally, I'd fix random seeds and test real normalized pixel inputs plus edge-case sizes of `N`.
 
 ### EN-Q3：How do you attribute the TTFT speedup between your layout change and the new kernel?
-> Since both the 2D layout change and the dedicated kernel landed together without an ablation run, I report it honestly as a **joint solution gain** rather than splitting credit arbitrarily. To separate them cleanly in a benchmark suite, I'd run a small-`N` ablation comparing old channels-last, 2D layout with a generic GEMM equivalent (since kernel size equals stride with no padding), and 2D layout with the dedicated fused kernel.
+> Both the 2D layout change and the dedicated kernel landed together without an ablation test. So I report it honestly as a **combined speedup** rather than guessing how to split the credit.
+>
+> To separate them cleanly in a benchmark, I'd run a small-input test with three setups. First, the old channels-last path. Second, the 2D layout with a standard GEMM, since kernel size equals stride with no padding. Third, the 2D layout with the dedicated fused kernel.
 
 ## 3. 项目专属英文高频表达速查
 

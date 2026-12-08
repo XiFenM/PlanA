@@ -17,9 +17,9 @@
 | **MTP 规格** | `num_spec=1/2`（2 为候选） | 优化主线已切至 **`MTP=3`**（短 C1 吞吐约 `+38%`、TPOT 约 `-30%`）；MTP2 保留为早基线，MTP5 不用于高并发 |
 | **整模基线** | 仅有原发布单请求 128/128 口径 | 新增 **`32×4K/512/C8`（EP4+MTP3）** 整模基线：冷跑 `5,992 ms / 70.3 ms / 96.9 tok/s`，缓存命中 `941 ms / 48.7 ms / 155.3 tok/s`（acceptance `54.0%`） |
 | **容量口径** | 易误认为固定 171K 上限 | 确认 KV 池由 `max_num_seqs × max_model_len` 决定（171K 是 `max_num_seqs=64` 旧配置）；补入 32K/64K/128K prefix cache 实测 |
-| **新增排障与优化** | 未涵盖 | 补入 **Host `aten::item` 88% 阻塞治理**、**MTP 混批 `HTTP 400 + 假 100% acceptance` 根因修复**、**三批算子多变量归因**、**MegaKDA 试验**、**远端 Fused Decode 边界**、**AIME26 CI 回归与“同 build 不可复现”二分** |
+| **新增排障与优化** | 未涵盖 | 补入 **Host `aten::item` 88% 阻塞治理**、**MTP 混批 `HTTP 400 + 假 100% acceptance` 根因修复**、**三批算子多变量归因**、**MegaKDA 试验**、**远端 Fused Decode 边界** |
 | **单位勘误** | 误写为 `542 KiB` / `786 KiB` | 修正为二进制准确值：**`530 KiB`（`542,720 B`，约 `0.518 MiB`）**与 **`768 KiB`（`786,432 B`，`0.75 MiB`）**，差值 `238 KiB` |
-| **测开视角 & 英文** | 缺失 | 新增 **第四章：SDET 视角高频追问 8 题** + **第五章：英文完整口述、4 个高频短答与词表** |
+| **测开视角 & 英文** | 缺失 | 新增 **第四章：SDET 视角高频追问 6 题** + **第五章：英文完整口述、3 个高频短答与词表** |
 
 ---
 
@@ -43,7 +43,7 @@
 
 - **架构高度异构，上游强依赖 CUDA 生态**：45 层按 `[3 层 KDA 线性注意力 + 1 层 512 维 NoPE 稀疏 MLA] × 11 + 1 层 KDA` 交替排列，叠加带 20 轮 Sinkhorn 的四路 mHC 残差、42 层 288 选 8 的 AWQ MoE，以及自带的第 45 层 MTP。上游依赖 Triton、TileLang 和 `torch.compile`，目标平台无法直接跑，必须先建可验证的 native 路径对齐语义，再逐项定义算子契约并验收融合算子。
 - **混合状态缓存打破统一 KV Cache 假设**：同时存在 4 类异构缓存——11 层 full MLA、11 层 KPool index、11 层 KPool tail，以及 34 层 KDA 的 conv/recurrent 状态。单层 KDA 状态一页就要 `530 KiB`（`542,720 B`），远大于最初 `256 KiB` 的 MLA 页。上游 NVIDIA 路径靠统一 backing buffer 加 `as_strided` 重叠 view 复用内存，而我们的 runner 逐层独立分配且要求连续访问，直接移植立刻 OOM 加性能雪崩。
-- **隐蔽缺陷在常规单测和 HTTP 200 下根本藏不住**：大显存高地址才触发的寻址回绕、warmup 跨阶段污染、混批 strided 预读导致的假 `100%` acceptance，以及 prefix cache 引发的“同 build 输出不可复现”，都倒逼我们做了非常细的隔离验证。
+- **隐蔽缺陷在常规单测和 HTTP 200 下根本藏不住**：大显存高地址才触发的寻址回绕、warmup 跨阶段污染、混批 strided 预读导致的假 `100%` acceptance，都倒逼我们做了非常细的隔离验证。
 
 ## 3. 最具代表性的四个攻坚案例（约 1 分 50 秒，现场按面试官兴趣选讲 2～3 个）
 
@@ -65,22 +65,20 @@
 
 发布后优化线里，我又通过 Host profile 抓到一处典型同步瓶颈：prefill 窗口 `2,188.6 ms` 里有 `1,927.6 ms`（约 `88%`）卡在 `aten::item`——CPU 明明已经算过有效 checkpoint 行，34 层 KDA 又在设备端做布尔掩码过滤，动态 shape 强制每层回 host 排空队列。把过滤前移到 host 后，`aten::item` 阻塞从 `1,927.6 ms` 降到 `0.2 ms`，`nonzero` 从 `68` 降到 `0`。
 
-### 案例四（SDET 强加分）：MTP 混批假 `100%` acceptance 修复 & AIME CI 回归二分
+### 案例四（SDET 强加分）：MTP 混批假 `100%` acceptance 修复
 
-在 `EP4 + MTP3` 扩展线里遇到两个特别有测开价值的案例：
-- **MTP 混批损坏**：当 decode 步同时混入 spec 行和另一请求的 chunk prefill 行时，服务报 `HTTP 400`、输出乱码，但 MTP acceptance 反而飙到 **`4.00 / 100%`**——这是输出损坏后的复读假象，绝不是草稿变准。根因是 split projection 返回 strided view，KDA recurrent-decode kernel 越界预读破坏了部分 head。我们先在插件加了临时 contiguous workaround 止血，等算子侧修完后**立刻回退 workaround** 恢复零拷贝，C2/C4/C8 全通过且 acceptance 稳定在 `54%–63%`。
-- **AIME26 CI 回归与不可复现排查（进行中）**：近期 CI 报 AIME26 准确率下降，我建了本地 30 题复现脚本。端点 `19/30` vs `20/30`（`max_tokens=16384`，30 题标准误约 `9%`，±1 题属噪声，且 CI 是随机采样不能和本地 greedy 混算）。更关键的是，我定位出“同 build 输出不可复现”来自 **prefix cache 改变 prefill 切块与状态恢复路径**（开启时 `c1` 仅 `3/6` 一致，关闭后 `6/6` 完全一致）。关掉 prefix cache 后，好/坏 kernel 在确定性条件下 `12/12` 全部不同、最早第 2 个 token 就分叉，说明存在真实数值变化，即使现有 op 单测全过——目前正用这个确定性探针二分中间 9 个 commit。
+在 `EP4 + MTP3` 扩展线里遇到一个特别有测开价值的案例：当 decode 步同时混入 spec 行和另一请求的 chunk prefill 行时，服务报 `HTTP 400`、输出乱码，但 MTP acceptance 反而飙到 **`4.00 / 100%`**——这是输出损坏后的复读假象，绝不是草稿变准。根因是 split projection 返回 strided view，KDA recurrent-decode kernel 越界预读破坏了部分 head。我们先在插件加了临时 contiguous workaround 止血，等算子侧修完后**立刻回退 workaround** 恢复零拷贝，C2/C4/C8 全通过且 acceptance 稳定在 `54%–63%`。
 
 ## 4. 后续进展收尾（约 25 秒）
 
 除此之外，发布后优化线还完成了 **EP4 专家并行选型**（对比 TP8/EP2/EP4/EP8 和 EPLB）、**异构 prefix-cache 原生 checkpoint 导出**、**1M 上下文 per-group 独立 BlockPool 解耦**（启动总 KV 从 `43+ GiB` 压到 `29.25 GiB`），以及三批算子优化和试验性 MegaKDA 融合评估（尚未合入 release）。
 
-这就是项目整体脉络，您对哪一块更感兴趣——比如**两个隐蔽 NaN 排查、AIME 回归与不可复现二分、MTP 混批故障，还是混合缓存与 EP4 选型**——我可以展开细讲。
+这就是项目整体脉络，您对哪一块更感兴趣——比如**两个隐蔽 NaN 排查、MTP 混批故障，还是混合缓存与 EP4 选型**——我可以展开细讲。
 
 ## 5. 面试控场小贴士
 
-- **2 分钟压缩版**：保留第 1 节 + 案例二（两个 NaN）+ 案例四（MTP 混批或 AIME 不可复现二选一），案例一用两句话带过。
-- **投 NVIDIA SDET 时优先抛的钩子**：**低地址 1 万次单测通过但 `>16 GiB` 必现**、**双侧回退导致假通过的调用计数断言**、**fake `100%` acceptance**、**prefix cache 导致同 build 不可复现与 30 题统计噪声**——每一条都是资深测开秒懂的硬核信号。
+- **2 分钟压缩版**：保留第 1 节 + 案例二（两个 NaN）+ 案例四（MTP 混批），案例一用两句话带过。
+- **投 NVIDIA SDET 时优先抛的钩子**：**低地址 1 万次单测通过但 `>16 GiB` 必现**、**双侧回退导致假通过的调用计数断言**、**fake `100%` acceptance**——每一条都是资深测开秒懂的硬核信号。
 
 ---
 
@@ -220,14 +218,6 @@
 - **远端 Fused Decode（将 target / 采样 / KPool / MTP drafting 融成一张固定图，实验路径）**：
   - 带 profiler 的 B1 对照周期为 `110.21 → 70.19 ms`，但**默认关闭**、仅覆盖 `TP4 / B1..4 / 纯 decode`（不支持 prefill/混批/async scheduling/EPLB/grammar/logprobs），且本地 release 未合入，**只能作为技术方向讨论，绝不写成已交付能力**。
 
-## Q15（新增）：2026-12-03 的 AIME26 CI 精度回归是怎么排查的？为什么同 build 输出不可复现？
-
-- **背景与口径陷阱**：CI 报 AIME26 准确率下降，但 CI 配置是 `eager + TP8 + 无 MTP/EP + max_out_len=21248 + 随机采样 (temp=1.0, top_p=0.95)`；本地建立 30 题可复现脚本（提取最后一个 `\boxed{}`）后，在 `EP4+MTP3 + greedy + C8 + max_tokens=16384` 下跑好/坏 kernel 端点：
-  - 好点 **`19/30`**（13/30 触及 16384 截断）vs 坏点 **`20/30`**（好→坏 1 题，坏→好 2 题）。
-  - 30 题样本的标准误约 **`9%`**，±1 题纯属统计噪声；且不能与历史 `30/30` 混算。
-- **定位“同 build 输出不可复现”**：开启 prefix cache 时，同一 build `c1` 仅 `3/6` prompt 的 token 序列完全一致（logprob 漂移 `0.10–0.18`）；**关闭 `--enable-prefix-caching` 后，`c1` 连续 3 次 `6/6` 一致，`c1+c8` 两次 `6/6` 一致**。原因：跨请求 prefix cache 命中会改变 prefill 切块与状态恢复路径。
-- **证实存在真实数值变化**：在 `关 prefix cache + eager + 无 MTP + TP8` 的确定性条件下，好/坏 kernel 的 `c1+c8` **`12/12` 全部不同**，最早在第 2 个 token 就分叉，logprob 漂移达 `0.32`（而坏点自身复测 `c1 6/6`、`c8 5/6` 一致）。**即使坏点上现有全部 op 单测都 PASS**，这个确定性探针依然抓到了真实数值变化，正在用来二分中间 9 个 commit，定位后再反向补 op 形状单测。
-
 ---
 
 # 三、核心数据口径与分工边界速查表（防踩坑）
@@ -236,7 +226,7 @@
 
 | 指标项 | 准确数字 | 测量口径与边界 |
 | --- | --- | --- |
-| **AIME26 历史评测** | `30 / 30` | OpenCompass、单轮、每题 1 次、`temperature=0`、LLM-as-judge 数学等价校验；与 8×H100 同模型准确率一致（不等同逐 token/logits 一致；**不与 12-03 CI 回归混算**） |
+| **AIME26 历史评测** | `30 / 30` | OpenCompass、单轮、每题 1 次、`temperature=0`、LLM-as-judge 数学等价校验；与 8×H100 同模型准确率一致（不等同逐 token/logits 一致） |
 | **单请求 TPOT** | `58.39 ms/token`（p50） | 128 in / 128 out、Graph + replay cache 开启、0 预热、正式 3 次；优于 `70 ms` 目标 |
 | **单请求 TTFT / 吞吐** | TTFT p50 `243.89 ms`；均值 `17.12 tok/s` | 同上配置；平均吞吐与 TPOT p50 不直接互相换算 |
 | **状态拆池 Host 单步** | Prefill `179,434 → 5,703 ms`；Decode `119,962 → 2,579 ms` | 相同短 prompt 插桩 Host 耗时；卷积 `1,941 / 1,835 → 0.40 / 0.19 ms` |
@@ -255,21 +245,20 @@
 | **1M 容量解耦启动** | 总 KV `29.25 GiB`，`1,048,576 tokens`，`1.00x` | `max_num_seqs=1`、`N=820`；**完整 1M 生成尚未跑** |
 | **Host 同步治理** | `aten::item` 阻塞 `1,927.6 → 0.2 ms`；KPool H2D `22 → 2`/step；GDN 两笔提交 `-0.35` / `-0.80 ms/token` | GDN 两笔在远端 release、本机未拉取，且基线不同不相加 |
 | **MegaKDA（试验分支）** | op 级 `2.19×–2.27×`；整模 warm TPOT `48.7 → 45.1–45.5 ms`（`-6.6%~-7.4%`） | **不在 release**；存在 `B=8, T=1` 差 `1.81` 与 ABI 成本 |
-| **AIME26 12-03 回归** | 好点 `19/30` vs 坏点 `20/30`（`max_tokens=16384`，13 题截断）；确定性探针 `12/12` 不同 | 30 题 stderr 约 `9%`；**中间 9 个 commit 仍在二分中** |
 
 ## 3. 个人职责 vs 跨团队协作边界
 
 | 类别 | 具体事项 |
 | --- | --- |
-| **本人独立负责** | 模型注册与权重映射（含 `111,346` key 静态审计）、native 路径与算子验收契约、混合缓存分组与去 Padding、`MambaStatePool` 拆池与绑定/清零、插件流水线与 Host H1/H2 同步治理、Decode Graph metadata/padding 修复、**warmup 后清零 null block 代码修复与验收**、发布定向回归（`161 passed`）、MTP / 原生 prefix-cache / 1M 解耦 / EP4 对比 / AIME 本地复现与二分脚本 |
+| **本人独立负责** | 模型注册与权重映射（含 `111,346` key 静态审计）、native 路径与算子验收契约、混合缓存分组与去 Padding、`MambaStatePool` 拆池与绑定/清零、插件流水线与 Host H1/H2 同步治理、Decode Graph metadata/padding 修复、**warmup 后清零 null block 代码修复与验收**、发布定向回归（`161 passed`）、MTP / 原生 prefix-cache / 1M 解耦 / EP4 对比 |
 | **本人定位与验收 + 算子团队改码** | KDA 高地址 `16 GiB` 回绕改为全链路 64 位；KPool 长上下文 select/top-k 并行优化；MTP 混批 `kda_recurrent_decode` 越界预读修复（修完后本人回退插件 workaround）；三批融合 Kernel 与 MegaKDA kernel 实现 |
 | **其他团队负责** | 芯片 Runtime、驱动、集合通信库与编译器后端实现；云服务团队负责正式生产部署与历史 AIME26 `30/30` 反馈 |
 
 ---
 
-# 四、NVIDIA SDET（测开）视角高频追问 8 题
+# 四、NVIDIA SDET（测开）视角高频追问 6 题
 
-> **为什么单独练这 8 题？** 框架岗面试官爱问“你怎么写代码实现”；NVIDIA SDET 面试官爱问**“你怎么证明没假通过、怎么设计回归防线、怎么区分噪声和真 Bug、怎么把排障方法沉淀进 CI”**。
+> **为什么单独练这 6 题？** 框架岗面试官爱问“你怎么写代码实现”；NVIDIA SDET 面试官爱问**“你怎么证明没假通过、怎么设计回归防线、怎么区分多变量归因、怎么把排障方法沉淀进 CI”**。
 
 ### SDET-Q1：怎么验证一个新接入的大模型真的“跑对了”，而不是 HTTP 200 假通过？
 
@@ -279,47 +268,32 @@
 3. **哨兵值（Sentinel）+ 真实内存布局**：预填非零/NaN/42 的 sentinel 检查输出是否真被覆盖，并在接近生产的 HBM 高地址下测试。
 4. **分层端到端门禁**：`temperature=0` 确定性输出/logits 对照（eager vs graph、cold vs hot、no-MTP vs MTP）→ 标准任务基准（如 OpenCompass AIME）→ 并发与长上下文稳定性。
 
-### SDET-Q2：同一个 build 连续跑两次输出不一致，怎么判断是环境噪声还是真 Bug？
+### SDET-Q2：为什么所有单算子测试都 PASS，整模服务还是出 NaN 或数值漂移？怎么补强测试金字塔？
 
-**答法要点（直接讲 `2026-12-03` 实案）**：
-1. **先锁死所有可控变量**：关随机采样（`temperature=0`、固定 seed）、统一 batch/并发、固定通信顺序（ordered allreduce）和 MoE reduction 顺序。
-2. **检查隐藏的状态依赖——尤其是 Prefix Cache**：我们在 `2026-12-03` 遇到同 build `c1` 只有 `3/6` prompt 一致（logprob 漂移 `0.10–0.18`）；**关闭 prefix cache 后立刻变成连续 3 次 `6/6` 一致**，因为跨请求缓存命中会改变 prefill 切块和 KDA 状态恢复路径。
-3. **做“同 build 自检底噪” vs “跨 build 差异”对比**：确认自身可复现（`6/6`）后，再比好/坏 kernel（`12/12` 不同、第 2 个 token 就分叉、logprob 漂移 `0.32`），才能站得住脚地启动 commit 二分。
-
-### SDET-Q3：CI 报 AIME 30 题准确率掉了，你怎么设计调查与回归方案？
-
-**答法要点**：
-1. **先核对评测配置是否可比**：CI 是 `temp=1.0 / top_p=0.95` 随机采样、`max_out_len=21248`、`TP8 eager`；不能拿本地 `greedy + EP4+MTP3 + 16384`（13/30 被截断）的数字直接相减。
-2. **先算统计显著性，避免追着噪声跑**：30 题二项分布的标准误约 **`9%`**，`19/30` vs `20/30`（±1 题）完全在噪声带内；应看**逐题配对变化**（好→坏 vs 坏→好）以及多次重复采样，而不是单轮总分。
-3. **用快而敏的确定性探针做 `git bisect`**：拿 30 题超长推理直接二分太慢太贵；改用“关 prefix cache + greedy + 固定 6–12 条 prompt 的 token/logprob 探针”，几分钟就能定位最早引入数值漂移的 commit，再对那个 commit 做针对性分析和完整评测。
-
-### SDET-Q4：为什么所有单算子测试都 PASS，整模服务还是出 NaN 或数值漂移？怎么补强测试金字塔？
-
-**答法要点（一口气举出 4 个真实反例，杀伤力极强）**：
+**答法要点（一口气举出 3 个真实反例，杀伤力极强）**：
 1. **地址空间失真**：低地址跑 1 万次 KDA gather 全过，真实服务加载权重后 state 落在 `34.38 GiB`（超过 32 位 word 地址上限 `16 GiB`）才回绕 → **补强**：CI 里加 HBM 占位高地址单测（如先占 `18 GiB` 再测真实页几何）。
 2. **跨阶段状态污染**：初始化清零单测通过，但 V1 dummy warmup 用全 0 `slot_mapping` 污染了 `block 0`，正式请求读无效 top-k 槽才炸 → **补强**：启动就绪探针前断言 `null block` 全零 + warmup 后端到端冒烟。
 3. **输入布局失真**：单算子单测喂的是连续张量，真实服务混批时 `_rearr()` 喂进来的是 strided view，越界预读爆 NaN → **补强**：单测矩阵显式覆盖 **non-contiguous / strided / 混批（prefill+spec decode 同 step）**。
-4. **形状与组合盲区**：`12-03` 坏 kernel 过了全部既有 op 单测，但整模第 2 个 token 就分叉 → **补强**：二分出根因 commit 后，把触发漂移的真实模型形状、dtype 和边界补进 op 回归集（Escaped Defect RCA 闭环）。
 
-### SDET-Q5：MTP 验收时看到 `acceptance = 100% (4.00)` 是好事吗？怎么做防误判测试？
+### SDET-Q3：MTP 验收时看到 `acceptance = 100% (4.00)` 是好事吗？怎么做防误判测试？
 
 **答法要点**：
 - **绝不是默认好事！** 我们实踩过两次假象：① 混批越界损坏时，模型陷入复读乱码，acceptance 反而飙到 **`100%`（4.00）**，同时伴随 `HTTP 400`；② 用 `prefix_repetition` 合成数据压测也能打出 `100%` acceptance，但这不能当真实吞吐基线（因为 `target_step ≈ TPOT × acceptance_length`，step 本身没变快）。
 - **测试门禁设计**：给 acceptance 设**上下双阈值告警**（太低查 draft 退化，异常贴近 100% 强制查复读/退化），并与 `HTTP 状态码`、重复 n-gram 检测、`logprobs` 有限性检查（无 NaN/Inf）联合判定；同时把 **4K `0/0/3584` 预期时序**和 **3584/4096 cold/hot 一致性**写进 prefix-cache 自动化断言，防止误报或漏报。
 
-### SDET-Q6：线上/测试线遇到阻塞 Bug 时，临时 Workaround 怎么管理？
+### SDET-Q4：线上/测试线遇到阻塞 Bug 时，临时 Workaround 怎么管理？
 
 **答法要点（结合 MTP 混批 `contiguous` workaround）**：
 - **何时允许上 Workaround**：需要快速解除其他团队阻塞或保线上稳定时（如先把 strided q/k/v 转 contiguous，每 2K prefill 多 `0.4 GB` 拷贝）。
 - **必须配套三条治理纪律**：① 记录明确的性能/显存税与关联根因单（Track Issue）；② 绝不把 Workaround 留在主干“顺便掩盖底层 Bug”；③ 底层算子修完后，**强制先撤掉 Workaround 再做全套回归验证**（C2/C4/C8 零失败 + acceptance 恢复 `54%–63%`），确认真根因已闭环。
 
-### SDET-Q7：一次版本升级吞吐涨了 `+18.7%`，你作为 SDET 怎么写报告才严谨？
+### SDET-Q5：一次版本升级吞吐涨了 `+18.7%`，你作为 SDET 怎么写报告才严谨？
 
 **答法要点（结合 `12-03` vs `12-02` 基线）**：
 - `12-03` `32×4K/512/C8` 缓存命中吞吐确实从 `130.8` 涨到 `155.3 tok/s`（`+18.7%`），TPOT `57.7 → 48.7 ms`（`-15.6%`），但我会在报告里**显式标红变量混淆**：这次 release 同时合入了三项新算子优化**并移除了一项旧 MoE 改动**，其中单看索引算子只占 decode cycles 约 `1.5%`，绝不能把 `+18.7%` 记在单个 PR 头上。
 - 此外还要把**精确版本指纹**打进报告——比如明确记录“本机插件 HEAD 落后远端 release 两个 GDN 提交，安装库与 git HEAD 不能混为一谈”，避免别人拿本地旧包复现不出报告数字。
 
-### SDET-Q8：op 级 `2.2×` 的 MegaKDA 最初端到端只快 `1–3%`，对写测试代码有什么启发？
+### SDET-Q6：op 级 `2.2×` 的 MegaKDA 最初端到端只快 `1–3%`，对写测试代码有什么启发？
 
 **答法要点**：
 - 根因是 wrapper 里每层跑了两次 `.item()` 做边界校验，`34 × 2` 次 D2H 同步把 megakernel 省出来的微秒全吃光了；挪到 debug 开关后整模立刻恢复 `-6.6%~-7.4%` TPOT 收益。
@@ -331,37 +305,34 @@
 
 ## 1. 完整项目英文口述（SDET 视角，约 85–95 秒，216 词）
 
-> I led the vLLM inference adaptation and validation for **GLM-5.3-Flash** on an 8-card self-developed AI chip server. It's a 321B-total, 18B-active hybrid sparse model using AWQ 4-bit weights and BF16 activations—mixing 34 KDA linear-attention layers, 11 sparse MLA layers with KPool indexers, mHC residuals, and 288-expert MoE.
+> I led the vLLM inference adaptation and validation for **GLM-5.3-Flash** on an 8-card server. It's a 321B-total, 18B-active hybrid sparse model using AWQ 4-bit weights and BF16 activations. It mixes 34 KDA linear-attention layers, 11 sparse MLA layers with KPool indexers, mHC residuals, and 288-expert MoE.
 >
-> We treat the project in two clear tracks. First, our **original text production release**—TP=8, decode graph only, no MTP or EP—was launched by the cloud team. It matched our 8-card H100 reference on a single-round AIME26 benchmark at 30 out of 30, and hit 58.39 ms p50 TPOT on a 128-in/128-out single request, beating our 70 ms target.
+> We treat the project in two clear tracks. First, our **original text production release**—TP=8, decode graph only—was launched by the cloud team. On a single-round AIME26 benchmark, it hit 30 out of 30, matching our 8-card H100 reference. On a single 128-input, 128-output request, p50 TPOT reached 58.39 ms, beating our 70 ms target.
 >
-> Second, on the **post-release optimization track**, I extended it to **EP4, MTP=3, prefix caching, and 1M-context pool decoupling**, hitting 155.3 tokens/s and 48.7 ms TPOT on warm 32-by-4K concurrency-8 runs.
+> Second, on the **post-release optimization track**, I extended it to **EP4, MTP=3, prefix caching, and 1M-context pool decoupling**. On warm 4K-prompt runs at concurrency 8, it reached 155.3 tokens per second and 48.7 ms TPOT.
 >
-> From a quality-engineering perspective, the most valuable part was catching silent bugs that normal unit tests missed. Before launch, I isolated two independent NaN bugs behind HTTP 200 responses—a 32-bit address wraparound above 16 GiB HBM and warmup pollution in the reserved null block. Recently, I also closed a mixed-batch MTP corruption that looked like a fake 100% acceptance rate, and traced a non-reproducible CI accuracy alert down to prefix-cache path changes so we could bisect the real kernel diff cleanly.
+> From a quality-engineering perspective, the most valuable part was catching silent bugs that normal unit tests missed. Before launch, I isolated two independent NaN bugs behind HTTP 200 responses—a 32-bit address wraparound above 16 GiB HBM and warmup pollution in the reserved null block. Recently, I also closed a mixed-batch MTP corruption that looked like a fake 100% acceptance rate.
 
-## 2. 四个高频英文深挖短答（45–60 秒/题）
+## 2. 三个高频英文深挖短答（45–60 秒/题）
 
 ### EN-Q1：Tell me about the two NaN bugs behind HTTP 200.
 > Both `/health` and inference returned HTTP 200, yet outputs were repeated exclamation marks. Layer-wise probes pointed to KDA state gather in layer 0, but standalone unit tests passed 10,000 times at low HBM addresses.
 >
-> Inside the real service, I filled the output buffer with a sentinel value of 42 and saw it stayed untouched even though the kernel executed. By pre-allocating dummy HBM buffers, I found it consistently broke above 16 GiB. Auditing the device header showed a 32-bit `unsigned long` wrapping around when converting 128-byte addresses into 4-byte word addresses. The operator team widened the full path to 64-bit, and I verified it with a high-address regression after reserving 18 GiB.
+> Inside the real service, I filled the output buffer with a sentinel value of 42 and saw it stayed untouched even though the kernel executed. By pre-allocating dummy HBM buffers, I found it consistently broke above 16 GiB. Then I checked the kernel header and found it used `unsigned long`, which is only 32 bits under our target ABI. When multiplying by 32 to convert to a 4-byte word address, anything above 16 GiB wrapped around and dropped the high bits. The operator team widened the full path to 64-bit to fix it, and I verified it with a high-address regression after reserving 18 GiB.
 >
-> Then the first NaN shifted to layer 3. We found dummy warmup used all-zero slot mappings and wrote NaN into the reserved `null block 0`, which sparse MLA read for invalid top-k slots before masking. I added an explicit block-0 zeroing plus device sync across all ranks right after warmup, and the NaN disappeared.
+> After that fix, the second NaN appeared at layer 3. We found dummy warmup used all-zero slot mappings and wrote NaN into the reserved `null block 0`, which sparse MLA read for invalid top-k slots before masking. I added an explicit block-0 zeroing plus device sync across all ranks right after warmup, and the NaN disappeared.
 
-### EN-Q2：How did you debug the non-reproducible AIME CI accuracy regression?
-> When CI flagged an AIME26 drop, I first checked config parity: CI used random sampling (`temp=1.0`, `top_p=0.95`), whereas my local baseline was greedy with 16K max tokens—giving 19/30 versus 20/30, with 13 truncated. On 30 questions, standard error is roughly 9%, so a one-question swing is just noise.
+### EN-Q2：Tell me about the MTP mixed-batch bug and fake 100% acceptance.
+> Under concurrency, some requests failed with NaN errors or produced garbled output, while MTP acceptance jumped to 100%. Checking logs and outputs together showed that 100% wasn't good drafting—the model was repeating corrupted tokens because hidden states turned into NaN.
 >
-> More importantly, the same build wasn't reproducible: with prefix caching enabled, only 3 out of 6 prompts matched token-for-token because cache hits altered prefill chunking and state restoration. Turning prefix caching off restored 6 out of 6 repeatability across runs. Under that clean deterministic setup, the good and suspect kernels diverged on 12 out of 12 prompts—as early as token two—even though all existing op unit tests passed. That gave us a fast deterministic probe to bisect the nine intermediate commits.
+> To narrow it down, I first isolated the trigger: it only happened when a decode step mixed speculative rows with another request's chunked prefill. Next, I ruled out input data, build versions, prefix caching, and other operators one by one. That pointed directly to the mixed-batch speculative branch in the KDA layer.
+>
+> Unlike our unit tests, the inputs to the KDA decode kernel there were strided views from a split projection, not contiguous tensors. Converting `q`, `k`, and `v` to contiguous made the NaNs disappear right away. That confirmed a strided-input bug in the kernel and gave us a temporary workaround. Once the operator team fixed the out-of-bounds preload bug, I reverted the workaround to restore zero-copy performance. Then I re-tested concurrency 2, 4, and 8, getting zero failures and normal 54 to 63% acceptance.
 
-### EN-Q3：Tell me about the MTP mixed-batch bug and fake 100% acceptance.
-> Whenever a decode step mixed speculative rows with a chunked-prefill request, hidden states turned into NaN, returning HTTP 400 and garbled output—while MTP acceptance spiked to 100%. Of course, that didn't mean great draft quality; it meant the model was repeating corrupted tokens.
+### EN-Q3：How did you handle hybrid cache OOM and choose EP4 over TP8/EP8?
+> Unlike a uniform Transformer KV cache, this model mixes sparse MLA, KPool index, KPool tail, and 34 KDA state layers. Our runner allocates per layer and needs contiguous tensors, so I first fixed two startup OOMs. I split KDA into 34 independent spec groups and removed unused shared-page padding that wasted about 5.95 GiB. Then I separated `conv` and `recurrent` states into two contiguous pools sharing the same `block_id`. That cut short-prompt host time from 179 and 120 seconds down to 5.7 and 2.6 seconds.
 >
-> The root cause was a strided view from split projections hitting an out-of-bounds preload bug in the KDA recurrent-decode kernel. We landed a temporary contiguous-copy workaround first to unblock testing, and once the operator team shipped the kernel fix, I reverted the workaround to restore zero-copy performance and verified zero failures across C2, C4, and C8 with normal 54–63% acceptance.
-
-### EN-Q4：How did you handle hybrid cache OOM and choose EP4 over TP8/EP8?
-> Unlike a uniform Transformer KV cache, this model mixes sparse MLA, KPool index, KPool tail, and 34 KDA state layers. Because our runner allocates per layer and needs contiguous tensors, I fixed two startup OOMs—splitting KDA into 34 independent spec groups and removing unused shared-page padding that wasted about 5.95 GiB—then split `conv` and `recurrent` states into separate contiguous pools sharing the same `block_id`, cutting short-prompt host step time from 179/120 seconds down to 5.7/2.6 seconds.
->
-> For launch, we picked TP=8 to hit low single-request latency cleanly. Later, under MTP=3, we benchmarked TP8, EP2, EP4, and EP8: pure EP8 boosted prefill but regressed decode by 7.6% due to hot-expert stragglers, while **EP4** gave the best balance—cutting cold TTFT by ~10.5% and raising short C16/C32 throughput by ~11%.
+> For launch, we picked TP=8 to hit low single-request latency cleanly. Later, under MTP=3, we benchmarked TP8, EP2, EP4, and EP8. Pure EP8 boosted prefill, but regressed decode by 7.6% due to hot-expert stragglers. **EP4** gave the best balance, cutting cold TTFT by about 10.5% and raising short-prompt throughput at high concurrency by about 11%.
 
 ## 3. 项目专属英文高频表达速查
 
@@ -377,7 +348,5 @@
 | 虚假 100% 接受率（复读损坏输出） | deceptive / fake 100% acceptance caused by corrupted token repetition |
 | 临时规避与修复后回退 | temporary workaround, reverted once the root-cause kernel fix landed |
 | 布尔掩码触发隐式 Host 同步 | dynamic-shape boolean masking triggering implicit D2H/host sync (`aten::item`) |
-| 统计噪声与标准误 | statistical noise / standard error (~9% on a 30-item benchmark) |
-| 跨请求前缀缓存改变数值路径 | cross-request prefix cache hits altering chunking and numerical paths |
 | 多变量混淆（不能归因给单个提交） | confounded variables (cannot attribute the full gain to a single PR) |
 | 专家并行中的热点拖尾节点 | hot-expert straggler jitter in pure EP8 |
