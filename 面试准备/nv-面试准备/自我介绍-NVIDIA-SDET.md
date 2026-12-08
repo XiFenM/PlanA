@@ -28,19 +28,19 @@
 >
 > 虽然岗位名称是框架开发，但我日常也有一部分精力其实放在**质量验证和复杂问题的排查**上：新模型或新特性接入后，需要守住精度、稳定性和性能三条线；遇到异常时，通过隔离用例、请求重放和 Profile 区分是模型、框架、算子还是运行时的问题，再跟算子、运行时和云服务团队协作推动修复和回归，有时也会直接支持客户交付和测评中的问题复现。
 >
-> 举两个最近的例子。一个是 **GLM-5.3-Flash** 在单机 8 卡上的 vLLM 适配与交付，我负责模型接入、混合缓存状态管理、Decode Graph 适配，以及融合算子验收和框架侧发布回归，文本版已经由云服务团队上线，后续我也跟进了 prefix caching、长上下文和 MTP 的扩展验证。另一个是 **异步 H2D 导致的低概率精度异常**。在这个问题中，添加日志会影响时序，我用收集到的现场请求集做固定采样重放，配合异步/阻塞对照开关，最终定位到 CPU 准备与拷贝任务的提交缺少等待依赖并在框架层修复，恢复异步后现场请求多轮重放没有再复现。
+> 举两个最近的例子。一个是 **GLM-5.3-Flash** 在单机 8 卡上的 vLLM 适配与交付，我负责模型接入、混合缓存状态管理、Decode Graph 适配，以及融合算子验收和框架侧发布回归，文本版已经由云服务团队上线，后续我也继续负责了 prefix caching、长上下文和 MTP 的功能适配、算子接入与验证。另一个是 **异步 H2D 导致的低概率精度异常**。在这个问题中，添加日志会影响时序，我用收集到的现场请求集做固定采样重放，配合异步/阻塞对照开关，最终定位到 CPU 准备与拷贝任务的提交缺少等待依赖并在框架层修复，恢复异步后现场请求多轮重放没有再复现。
 >
 > 这次想转到 AI 测试开发，是因为我觉得 AI Agent 越来越强、写代码越来越快，真正的瓶颈已经变成“怎么判断系统真的可靠”。测试不只是跑测例和找 Bug，更是在给研发和 Agent 划定方向、反馈和安全边界；而且大模型推理测试需要懂模型、框架到底层硬件，我之前的框架开发和排障经验正好能用来搭更扎实的自动化验证体系。
 
 ### English Version
 
-> Hi, I'm Yinjieshen. I got my master's in Applied Statistics from Fudan University. Right now, I work as an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM inference adaptation, optimization, and debugging.
+> Hi, I'm Yinjieshen. I got my master's degree in Applied Statistics from Fudan University. Right now, I work as an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM inference adaptation, optimization, and debugging.
 >
-> Even though my title is framework engineer, I also spend part of my daily work on quality verification and complex debugging. For every new model or feature, I guard accuracy, stability, and performance. When issues show up, I use isolated repros, request replay, and profiling to isolate model, framework, operator, or runtime causes, then drive fixes and regressions with cross-functional teams.
+> Even though my title is framework engineer, I also spend part of my daily work on quality verification and complex debugging. For every new model or feature, I check accuracy, stability, and performance. When issues show up, I use isolated test cases, request replay, and profiling to find model, framework, operator, or runtime causes, then drive fixes and regressions with cross-functional teams.
 >
-> Two quick examples. First, I adapted GLM-5.3-Flash on an 8-card server in vLLM—covering hybrid cache state management, decode graph adaptation, operator verification, and release regressions. Our cloud team launched the text version, and I later verified prefix caching, long context, and MTP extensions. Second, I fixed a low-probability async H2D accuracy bug. Since adding logs affected the timing, I built a field-request replay benchmark with deterministic decoding and async-versus-blocking toggles, traced a missing wait on CPU preparation and copy submission, and fixed it in the framework layer—with no recurrence across repeated replays of the field requests.
+> Let me share two quick examples. First, I adapted GLM-5.3-Flash on an 8-card server in vLLM—covering hybrid cache state management, decode graph adaptation, operator verification, and release regressions. Our cloud team launched the text version, and I later added prefix caching, long context, and MTP support in the framework, including operator integration and validation. Second, I fixed a low-probability async H2D accuracy bug. Since adding logs affected the timing, I built a field-request replay test with deterministic decoding and async-versus-blocking switches. That helped me find a missing wait on CPU preparation and copy submission, and fix it in the framework—with no recurrence across repeated replays.
 >
-> I'm moving toward AI Test Development because as AI agents write more code, the real bottleneck is knowing whether the system is reliable. Testing isn't just running test cases and catching bugs—it sets direction, feedback, and safety boundaries for both engineers and agents, and my inference background lets me build more systematic verification infrastructure.
+> I'm moving toward AI Test Development because as AI agents write more code, the real bottleneck is knowing whether the system is reliable. Testing isn't just running test cases and catching bugs—it sets direction, feedback, and safety boundaries for both engineers and agents, and my inference background helps me build more systematic verification infrastructure.
 
 ---
 

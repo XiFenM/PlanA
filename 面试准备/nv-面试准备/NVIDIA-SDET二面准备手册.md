@@ -48,7 +48,7 @@
   - **30 min｜定点复盘**：重讲 Mock 暴露的 2–3 个最卡壳回答（60 秒精炼版）。
   - **45 min｜不开 AI 手搓热身**：空白编辑器**脱离 AI 辅助**完整手敲一遍**手撕 F（HTTP 分页查询客户端 + 最小 FastAPI 模拟服务与 `TestClient` 单测）**，再热身 2–4 道高频 Python Easy–Medium（字母异位词分组、最长无重复子串滑窗、合并区间、有效括号）。
 - **`2026-12-09`（周三晚｜1.5–2h）：轻量收口，早睡**
-  - **35 min｜英文连贯录音**：自我介绍 A/B + `#46–#50` + English Q1–Q3 + 四项目 EN 完整口述 + 5 句沟通句型 + 2 个英文反问，回听修卡顿词。
+  - **35 min｜英文连贯录音**：自我介绍 A/B + `#46–#50` + English Q1–Q3 + 四项目 EN 完整口述 + 5 句沟通句型，回听修卡顿词。
   - **30 min｜只扫速查表**：回捞周二卡壳点 + 扫 [§2.5 一面推理速查卡](#25-一面复盘精修5-道推理高频题标准口径速查) 与 4 份项目文档的「核心数据口径与分工边界速查表」。
   - **20 min｜反问定稿**：从 [反问.md](反问.md) 圈出 3 个主问 + 备选追问。
   - **15 min｜现场面出门检查**：核对 `2026-12-10` 13:00–17:00 上海纳贤路 600 号现场 4 连面路线与访客要求（详见 [反问.md §十一](反问.md#十一面试当天速查)），备好身份证件、个人电脑、充电器，确认本地 Python / 编辑器 / 常用 AI 工具均可正常运行，最迟 12:45 到场，**23:00 前睡觉**。
@@ -69,7 +69,7 @@
 - [ ] **GPU 容器与 K8s**：脱口而出 NVIDIA Container Toolkit、`/dev/shm`、GPU Operator、MIG vs Time-Slicing、`startupProbe`、Exit Code 137 vs CUDA OOM。
 - [ ] **CI/CD 与框架设计**：能画三级 GPU 流水线和五层测试框架；能说清 `pytest-xdist` 绑卡、Flaky Quarantine、`subprocess` 进程组强杀防孤儿占显存。
 - [ ] **一面短板与口径封口**：能脱离 AI 手写分页 HTTP 客户端与最小 FastAPI 服务（含 `TestClient` 单测）；能 60 秒按单任务走完云端 Agent 闭环、讲清“本地大 Skill vs 云端托管 Agent”；能稳接“为什么选 NVIDIA SDET 而不去芯片框架岗”；熟记 AWQ vs FP8/NVFP4 三层区分、P/D 先选型后机制、KV 公式（4096 token = 512 MiB）与偶发乱码先比 token IDs 的 4 步分流。
-- [ ] **英文不卡壳**：1 分钟自我介绍、Why SDET、云端自循环 Agent、LLM 评测、异步 H2D 排障、5 句现场沟通句型、2 个反问全部脱稿顺过至少 2 遍。
+- [ ] **英文不卡壳**：1 分钟自我介绍、Why SDET、云端自循环 Agent、LLM 评测、异步 H2D 排障、5 句现场沟通句型全部脱稿顺过至少 2 遍。
 
 ---
 
@@ -99,15 +99,15 @@
 | 6 | **QA methodology** | `🟨` | 理解质量左移与测试全流程，需升级到 AI 非确定性系统语境 | [面试题参考回答 #31, #36–#37](面试题参考回答.md) | AI 测试金字塔、Test Plan 六要素、Severity vs Priority、`git bisect`、Escaped Defect RCA、[§4.5 模型升级发布判断](#45-综合场景演练一个云端模型服务升级版本怎样判断可以发布) | `⬜` |
 | 7 | **Python programming** | `🟨` | 日常主力语言，基础题已整理 | [面试题参考回答 #6–#17, #40–#41, #43](面试题参考回答.md) | `asyncio` 高并发 SSE、流式日志解析、`subprocess` 超时与进程组强杀、手撕迷你自循环 Agent | `⬜` |
 | 8 | **Linux OS / Shell** | `🟨` | 熟悉常用命令、权限、资源查看及 ELF 动态库诊断实践 | [面试题参考回答 #18–#25, #42, #44](面试题参考回答.md)、[W1-P2 ELF 诊断](../../推理框架/实践/W1-P2/分析.md) | 信号与僵尸进程、端口与 OOM 排查、`nvidia-smi` 诊断套路、Shell `trap` 与 `jq/awk` 实战 | `⬜` |
-| 9 | **English skill** | `🟨` | 已有中英自我介绍定稿 + 5 篇 Behavioral 英文底稿（`#47`、`#50` 已校准） | [自我介绍-NVIDIA-SDET.md](自我介绍-NVIDIA-SDET.md)、[面试题参考回答 #46–#50](面试题参考回答.md) | 新增 3 篇二面高频技术口述稿（Agent / 模型评测 / 异步 H2D 排障）+ 高频沟通句型 + 英文反问 | `⬜` |
+| 9 | **English skill** | `🟨` | 已有中英自我介绍定稿 + 5 篇 Behavioral 英文底稿（`#47`、`#50` 已校准） | [自我介绍-NVIDIA-SDET.md](自我介绍-NVIDIA-SDET.md)、[面试题参考回答 #46–#50](面试题参考回答.md) | 新增 3 篇二面高频技术口述稿（Agent / 模型评测 / 异步 H2D 排障）+ 高频沟通句型 | `⬜` |
 
 ### 0.3 你的核心叙事与诚实边界
 
 - **最大卖点（把开发背景转成测开护城河）**：普通测开看大模型推理是黑盒，只敢测 HTTP 200 和吞吐数字；你做过 vLLM/PyTorch 底层适配、排查过跨 Host/Device 的异步竞态、算过混合 KV cache 页容量、做过 AWQ 与多模态 Conv3D 精度/性能对照。你能从框架和硬件机制反推“哪里最容易藏隐性 Bug”，把黑盒测试做成灰盒/白盒级验证。
 - **严守事实边界（绝不吹牛）**：对没有独立上线过的领域（如企业级云端自循环 Agent 平台、大规模生产 K8s 集群运维），**先坦诚边界，再立刻展开架构判断、权衡细节与可执行方案**。NVIDIA 面试官极看重工程诚实度与系统思考力，敢说边界且讲透机理，比硬编项目经历安全得多、得分高得多。
 - **稳接竞品与转岗动机追问（一面 Q5 纠偏）**：一面提到同步在面芯片厂框架岗时，曾说出“技术上继续做框架更好、看中 NVIDIA 名气和生态”，二面若被 Hiring Manager 或同事顺着面评追问“会不会更想做开发 / 只是冲着品牌过渡”，用下面口径直接立住岗位认同（绝不再说“名气诱惑”或“框架更好”）：
-  - **中文口径**：“确实有在看芯片框架岗，因为那是过去经历的自然延续。但在做 GLM-5.3-Flash 适配和排查异步 H2D 精度 Bug 时我深有体会：新模型和特性越跑越快，很多最耗精力的坑不是代码写不出来，而是缺系统化的自动化验证和回归守门，最后只能靠人工救火。来 NVIDIA 做 AI Model SDET 不是离开核心技术，而是站在最完整的 GPU 与推理生态里，把我懂模型、框架和底层排障的经验直接沉淀成高杠杆的测试基建与自动化体系，这是我想长期深耕的方向。”
-  - **English**：“*I did interview for some chip framework roles since that's a direct continuation of my past work. But debugging subtle issues like the async H2D accuracy bug showed me that the hardest bottleneck now isn't just bringing up models—it's building systematic automated verification so we don't rely on reactive firefighting. Joining NVIDIA as an AI Model SDET isn't stepping away from core engineering; it's where I can turn my full-stack inference and debugging depth into high-leverage test infrastructure across the whole ecosystem.*”
+  - **中文口径**：“确实有在看芯片框架岗，因为那是过去经历的自然延续。但在做 GLM-5.3-Flash 适配和排查异步 H2D 精度 Bug 时我深有体会：新模型和特性越跑越快，很多最耗精力的坑不是代码写不出来，而是缺系统化的自动化验证和回归守门，最后只能靠人工救火。来 NVIDIA 做 AI Model SDET 不是离开核心技术，而是站在成熟的 GPU 与推理生态里，把我懂模型、框架和底层排障的经验直接用在可靠的自动化测试和工具建设上，这是我想长期深耕的方向。”
+  - **English**：“*I did interview for some chip framework roles since that's a direct continuation of my past work. But debugging subtle issues like the async H2D accuracy bug showed me that the hardest bottleneck now isn't just bringing up models—it's building systematic automated verification so we don't rely on reactive firefighting. Joining NVIDIA as an AI Model Test Developer isn't stepping away from core engineering; it's where I can use my inference and debugging experience to build reliable test automation and tools in a mature GPU ecosystem.*”
 
 ---
 
@@ -1019,15 +1019,15 @@ def test_movies_invalid_page_returns_422():
 
 #### English Q1：How would you design a cloud-based self-looping AI agent for internal QA/engineering efficiency?
 
-> To be upfront, I haven't built an enterprise-scale cloud agent platform from scratch in production yet, though I use agentic coding workflows heavily in my daily work and I've studied how to engineer them reliably for QA.
+> To be upfront, I haven't built an enterprise-scale cloud agent platform from scratch yet. Still, I use agentic coding workflows every day, and I've studied how to engineer them reliably for QA.
 >
 > To me, the key to making a self-looping agent actually useful—instead of burning tokens—comes down to four pieces:
 >
-> First, **a deterministic outer workflow with an agentic inner loop**. Triggering, deduplicating CI failures, spinning up environments, and opening a draft PR should be handled by a reliable state machine. The LLM only handles reasoning steps like log triage, writing a repro, or patching a broken test.
+> First, **a deterministic outer workflow with an agentic inner loop**. Triggering, deduplicating CI failures, spinning up environments, and opening a draft PR should be handled by a reliable state machine. The LLM only handles reasoning steps like log triage, writing a reproduction test, or patching a broken test.
 >
-> Second, **ephemeral cloud sandboxes**. Every task runs in an isolated container or K8s GPU job with least-privilege tokens, read-only model caches, and strict egress limits, so a bad command can never break shared runners.
+> Second, **ephemeral cloud sandboxes**. Every task runs in an isolated container or K8s GPU job with least-privilege tokens, read-only model caches, and strict egress limits. That way, a bad command can never break shared runners.
 >
-> Third, **an independent verification oracle and circuit breakers**. The agent runs pytest, static checks, or accuracy gates inside the sandbox and self-corrects on failures—but it cannot edit the golden verifier, and if we hit max retries or the same error signature twice, it stops and escalates to a human with a clean summary.
+> Third, **an independent verification oracle and circuit breakers**. Inside the sandbox, the agent runs pytest, static checks, or accuracy gates and self-corrects on failures. However, it cannot edit the golden verifier. If it hits max retries or repeats the same error twice, it stops and escalates to a human with a clean summary.
 >
 > Finally, **an outer evaluation loop**. We trace every run and turn human PR rejections into offline regression benchmarks, measuring pass-at-1, reliability across repeated runs, and real triage time saved.
 
@@ -1035,11 +1035,11 @@ def test_movies_invalid_page_returns_422():
 
 > I usually break LLM inference testing into four layers: functional contract, accuracy, performance, and stability.
 >
-> First, for **functional and API contracts**, I verify the OpenAI-compatible endpoints—streaming SSE chunks, stop tokens, structured output, tool calling, multimodal inputs, and invalid edge cases—making sure errors return clean 4xx codes instead of crashing the worker.
+> First, for **functional and API contracts**, I verify the OpenAI-compatible endpoints, including streaming SSE chunks, stop tokens, structured output, tool calling, and multimodal inputs. I also test invalid edge cases to make sure errors return clean error codes instead of crashing the worker.
 >
-> Second, for **accuracy**, I start with deterministic decoding—temperature zero and a fixed seed—to compare outputs and top-k logits against a trusted baseline so we catch subtle kernel or quantization bugs early. Then I run standard benchmarks like lm-eval or OpenCompass for overall quality, and use property checks or calibrated LLM-as-a-Judge for open-ended tasks.
+> Second, for **accuracy**, I start with deterministic decoding using temperature zero and a fixed seed. I compare outputs and top-k logits against a trusted baseline to catch kernel or quantization bugs early. Then I run standard benchmarks like lm-eval or OpenCompass for overall quality, and use property checks or calibrated LLM-as-a-Judge for open-ended tasks.
 >
-> Third, for **performance**, I track TTFT, TPOT, tail ITL like P99, throughput, and goodput under SLA. I make sure the benchmark is fair: proper warm-up, realistic arrival patterns, multi-process load generation like AIPerf so the client isn't the bottleneck, and basic sanity checks so we're not measuring fast garbage output.
+> Third, for **performance**, I track TTFT, TPOT, tail ITL, throughput, and goodput under SLA. To keep the benchmark fair, I use proper warm-up, realistic arrival patterns, and multi-process load generation like AIPerf so the client isn't the bottleneck. I also run basic sanity checks so we don't measure fast garbage output.
 >
 > Finally, for **stability**, I run long-context stress tests, quantization comparisons like AWQ or FP8, and soak tests while monitoring GPU memory and host RAM for leaks or OOM edge cases.
 
@@ -1047,11 +1047,11 @@ def test_movies_invalid_page_returns_422():
 
 > On Qwen3-32B with vLLM V1, we hit a low-probability accuracy bug once async H2D copy was enabled—outputs occasionally had garbled text, empty replies, or unclosed think tags.
 >
-> The tricky part was the observer effect: once I added tensor dumps to inspect intermediate values, the timing shifted and the bug disappeared. So I built a field-request replay benchmark on the collected customer prompts with deterministic decoding (temperature zero), and added granular async-versus-blocking toggles per copy path. Switching async H2D to blocking made the issue vanish, which narrowed down the search.
+> The tricky part was the observer effect: once I added tensor dumps to inspect intermediate values, the timing shifted and the bug disappeared. So I built a field-request replay benchmark with temperature zero. Then I added async-versus-blocking toggles for each copy path. Switching async H2D to blocking made the issue vanish, which narrowed down the search.
 >
-> By tracing from the first diverging token back through the staging path, I found the root cause: a background CPU thread padded tensors before submitting H2D, and the downstream wait only covered tasks already in the device stream—not the CPU preparation and submission stages. I fixed the dependency tracking in the framework layer without touching the runtime, removed all temporary blocking workarounds, and replayed 168 real prompts for 5 consecutive rounds—840 runs total—with zero recurrence.
+> Tracing along the async H2D copy path, I found the root cause. A background CPU thread padded tensors before submitting H2D. However, the downstream wait only covered tasks already in the device stream, not the CPU preparation and submission stages. I fixed the dependency tracking in the PyTorch backend layer and removed all temporary blocking workarounds. Then I replayed 168 real prompts for 5 consecutive rounds—840 runs total—with zero recurrence.
 >
-> To prevent similar regressions in CI, I wouldn't just add retries. I'd add targeted delay-injection synchronization tests and async stress tests under deterministic decoding, run multi-round field-request replay in nightly GPU jobs, and alert on any single-run anomaly instead of masking it.
+> To prevent similar regressions in CI, I wouldn't just add retries. I'd add delay-injection synchronization tests and async stress tests under deterministic decoding. In nightly GPU jobs, I'd also run multi-round field-request replay and alert on any single-run anomaly instead of masking it.
 
 ### 6.3 英文技术口语高频表达速查
 
@@ -1081,16 +1081,13 @@ def test_movies_invalid_page_returns_422():
 | 显存泄漏 / 主机内存超限被杀 | VRAM leak / OOMKilled on host RAM (exit code 137) |
 | 质量左移 / 逃逸缺陷复盘 | shift quality left / escaped defect root-cause analysis (RCA) |
 
-### 6.4 反问面试官清单（二面挑 2–3 个，中英文按现场语言切换）
+### 6.4 反问面试官清单（二面挑 2–3 个，中文版）
 
-> 更完整的职责/技术深度/工作节奏追问树（Q1–Q10+）见同目录 [反问.md](反问.md)；下面保留 3 条高频中英速用版。
+> 更完整的职责/技术深度/工作节奏追问树（Q1–Q10+）见同目录 [反问.md](反问.md)；下面保留 3 条高频中文速用版。
 
 1. **问团队的 AI Agent 提效实战（呼应一面，极显诚意和契合度）**
-   - 中文：一面时提到团队在做企业内部提效用的云端自循环 Agent 工程，方便分享一下目前最优先想落地或最头疼的 QA 场景吗（比如 CI 自动分诊、新模型测试生成，还是 Bug 复现）？
-   - English: *In the first round, we briefly touched on building cloud self-looping agents for internal QA efficiency. What's the top workflow the team is focusing on right now—like CI auto-triage, test generation for new models, or repro automation—and what's the biggest engineering bottleneck so far?*
+   - 一面时提到团队在做企业内部提效用的云端自循环 Agent 工程，方便分享一下目前最优先想落地或最头疼的 QA 场景吗（比如 CI 自动分诊、新模型测试生成，还是 Bug 复现）？
 2. **问非确定性与模型评测门禁**
-   - 中文：团队在验证开源大模型或不同推理引擎（像 vLLM、TRT-LLM、Ollama）时，是怎么在 CI 里平衡“GPU 算力成本”和“精度/性能回归覆盖度”的？
-   - English: *When validating open-source models across different runtimes like vLLM, TensorRT-LLM, or Ollama, how does the team balance GPU compute cost against accuracy and performance regression coverage in CI?*
+   - 团队在验证开源大模型或不同推理引擎（像 vLLM、TRT-LLM、Ollama）时，是怎么在 CI 里平衡“GPU 算力成本”和“精度/性能回归覆盖度”的？
 3. **问岗位前 90 天期待**
-   - 中文：如果我有幸加入，前 3 到 6 个月最希望我优先攻克哪一块——是新模型/推理测试框架建设、CI/K8s 基建，还是 Agentic QA 自动化？
-   - English: *If I join the team, what would be the top priority in the first three to six months—model validation frameworks, K8s/CI test infrastructure, or agentic QA workflows?*
+   - 如果我有幸加入，前 3 到 6 个月最希望我优先攻克哪一块——是新模型/推理测试框架建设、CI/K8s 基建，还是 Agentic QA 自动化？

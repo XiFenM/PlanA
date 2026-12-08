@@ -209,13 +209,13 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 
 ## 1. 完整项目英文口述（SDET 视角，约 75–85 秒，186 词）
 
-> On **Qwen3-32B** with **vLLM V1**, we hit a low-probability accuracy bug after enabling high-level async H2D copy on our self-developed AI chip. Customer prompts occasionally produced unclosed think tags, garbled text, empty replies, or repetition loops.
+> On **Qwen3-32B** with **vLLM V1**, we hit a low-probability accuracy bug after enabling high-level async H2D copy on our chip. Customer prompts occasionally produced unclosed think tags, garbled text, empty replies, or repetition loops.
 >
-> The trickiest part was the **observer effect**: when I added tensor dumps to inspect intermediate outputs, the timing shifted and the bug disappeared. So I built a field-request replay benchmark using collected customer prompts with deterministic decoding (temperature set to zero), and isolated each copy path with async-versus-blocking toggles. Switching async H2D to blocking made the failures vanish—which gave customers an immediate workaround and narrowed down the root cause.
+> The trickiest part was the **observer effect**: when I added tensor dumps to inspect intermediate outputs, the timing shifted and the bug disappeared. So I built a field-request replay benchmark with temperature zero. Then I isolated each copy path with async-versus-blocking toggles. Switching async H2D to blocking made the failures vanish—which gave customers an immediate workaround and narrowed down the root cause.
 >
-> Tracing from the first diverging token revealed a two-stage dependency gap: a background CPU thread padded tensors before submitting async H2D, while the downstream wait only covered tasks already in the device stream. When a consumer waited early, it returned before CPU padding and copy submission even finished.
+> Tracing along the async H2D copy path revealed a two-stage dependency gap. A background CPU thread padded tensors before submitting async H2D. However, the downstream wait only covered tasks already in the device stream. When a consumer waited early, it returned before CPU padding finished or the copy task was even submitted.
 >
-> I fixed the dependency tracking in the framework layer without touching the runtime, removed all temporary blocking and extra diagnostic waits, and replayed 168 field prompts for 5 rounds—840 runs total—with zero recurrence.
+> I fixed the dependency tracking in the PyTorch backend layer and removed all temporary blocking and extra diagnostic waits. Then I replayed 168 field prompts for 5 rounds—840 runs total—with zero recurrence.
 
 ## 2. 三个高频英文深挖短答（40–50 秒/题）
 
@@ -223,10 +223,10 @@ CPU Padding 完成 ──► H2D 提交 ──► 设备拷贝完成 ──► �
 > Because the producer spanned both a background CPU thread and the device stream. The true chain was **CPU padding complete → H2D submit → device copy complete → consumer read**. The old wait only synced tasks already queued on the device stream. If the consumer waited before `H2D submit` happened, the queue looked empty and the wait returned early—so the consumer read stale or incomplete memory. We had to register the padded tensor into unified async tracking *during* CPU preparation.
 
 ### EN-Q2：How would you catch this kind of race condition permanently in CI?
-> Never rely on blind retries—masking one flaky failure can hide a real data race. First, in PR unit tests, I'd inject a controlled delay or barrier during CPU padding to **widen the race window** so a missing dependency fails deterministically instead of intermittently, paired with sentinel values, early source-buffer mutation or free checks, and path-hit assertions across unaligned shapes. Second, under high concurrency, I'd add CPU-contention stress tests and C++ ThreadSanitizer on async flag paths. Third, in nightly GPU runs, I'd run multi-round field-request replay with deterministic decoding under full async mode and lightweight property assertions—checking empty replies, unclosed think tags, replacement characters, and repetition loops—and alert on any single-run anomaly.
+> Never rely on blind retries, because masking one failure can hide a real data race. First, in PR unit tests, I'd inject a small delay during CPU padding to **widen the race window**. That makes a missing wait fail every time instead of only rarely. Second, I'd add async stress tests under heavy CPU load and run ThreadSanitizer on the C++ sync code. Third, in nightly GPU jobs, I'd run multi-round field-request replay with temperature zero under full async mode. We can check for garbled text, empty replies, or unclosed think tags, and alert on any single failure.
 
 ### EN-Q3：Is 840 passing runs proof of zero bugs across all workloads?
-> No, and I wouldn't overclaim it. Those 840 runs are 168 field prompts replayed 5 times—not 840 independent scenarios—so replay alone cannot prove zero bugs across all workloads. Our confidence to close the fix came from two pillars together: first, closing the happens-before dependency gap in code by tracking CPU padding before submission; second, zero recurrence across 5 clean rounds once all temporary blocking and extra diagnostic waits were removed under the original failing async config. For stronger long-term regression protection, I'd pair that replay with deterministic delay-injection unit tests, sentinel and buffer-lifetime checks, and CPU-contention stress tests.
+> No, and I wouldn't overclaim it. Those 840 runs are 168 field prompts replayed 5 times—not 840 independent scenarios—so replay alone cannot prove zero bugs across all workloads. Our confidence to close the fix came from two parts. First, we closed the dependency gap in code by tracking CPU padding before submission. Second, we saw zero recurrence across 5 clean rounds after removing all temporary blocking under the original async config. For stronger long-term protection, I'd pair that replay with delay-injection unit tests and async stress tests under heavy CPU load.
 
 ## 3. 项目专属英文高频表达速查
 
