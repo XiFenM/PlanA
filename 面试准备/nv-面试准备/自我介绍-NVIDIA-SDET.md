@@ -34,7 +34,7 @@
 
 ### English Version
 
-> Hi, I'm Yinjieshen. I got my master's degree in Applied Statistics from Fudan University. Right now, I work as an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM inference adaptation, optimization, and debugging.
+> Hi, I'm Shen Yinjie. I got my master's degree in Applied Statistics from Fudan University. Right now, I work as an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM inference adaptation, optimization, and debugging.
 >
 > Even though my title is framework engineer, I also spend part of my daily work on quality verification and complex debugging. For every new model or feature, I check accuracy, stability, and performance. When issues show up, I use isolated test cases, request replay, and profiling to find model, framework, operator, or runtime causes, then drive fixes and regressions with cross-functional teams.
 >
@@ -52,7 +52,7 @@
 
 ### English Version
 
-> Hi, I'm Yinjieshen. I'm currently an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM adaptation. Beyond model bring-up, my daily focus is accuracy alignment, performance analysis, intermittent bug reproduction, and release regression for LLM inference. Recently, I delivered the 8-card GLM-5.3-Flash vLLM adaptation and validation, fixed a low-probability async H2D timing bug in vLLM V1, and separately built and tested an async D2H path in PyTorch. I'm applying for AI Model SDET to turn my full-stack inference and debugging experience into systematic test infrastructure and automation.
+> Hi, I'm Shen Yinjie. I'm currently an AI Framework Engineer at an AI chip company, working on PyTorch and vLLM adaptation. Beyond model bring-up, my daily focus is accuracy alignment, performance analysis, intermittent bug reproduction, and release regression for LLM inference. Recently, I delivered the 8-card GLM-5.3-Flash vLLM adaptation and validation, fixed a low-probability async H2D timing bug in vLLM V1, and separately built and tested an async D2H path in PyTorch. I'm applying for AI Model SDET to turn my full-stack inference and debugging experience into systematic test infrastructure and automation.
 
 ---
 
